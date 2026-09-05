@@ -1,0 +1,76 @@
+import { db } from "../db.js";
+import { getPaymentProvider } from "./index.js";
+import { resolveTier, parseTierConfig } from "../tiers.js";
+import { emitSuperChatNew } from "../realtime/emit.js";
+
+/**
+ * The ONE path by which a Payment ever becomes a real SuperChat. Called
+ * from the webhook route (after signature verification) and from the mock
+ * provider's dev-only /mock-confirm route (which posts to the webhook
+ * route itself rather than calling this directly, so the exact same code
+ * path runs regardless of provider).
+ *
+ * Idempotency: `providerOrderId` is a unique column on Payment, and this
+ * function's first move is checking whether the Payment already has a
+ * linked SuperChat. A duplicate webhook delivery for an already-VERIFIED
+ * payment is a safe no-op.
+ */
+export async function finalizeVerifiedPayment(providerOrderId) {
+  const payment = await db.payment.findUnique({
+    where: { providerOrderId },
+    include: { superChat: true, stream: true },
+  });
+  if (!payment) return { status: "not_found" };
+
+  if (payment.status === "VERIFIED" && payment.superChat) {
+    return { status: "already_processed", superChat: payment.superChat };
+  }
+
+  const provider = getPaymentProvider();
+  const providerStatus = await provider.verifyOrder(providerOrderId);
+
+  if (providerStatus !== "paid") {
+    await db.payment.update({
+      where: { id: payment.id },
+      data: { status: providerStatus === "failed" ? "FAILED" : "PENDING" },
+    });
+    return { status: "verification_failed" };
+  }
+
+  const tiers = parseTierConfig(payment.stream.tierConfig);
+  const tier = resolveTier(payment.amountRupees, tiers);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + tier.durationSeconds * 1000);
+
+  // Transaction: mark verified + create the SuperChat atomically, so a
+  // crash between the two steps can never leave a "verified but no
+  // SuperChat" or "SuperChat but not verified" state.
+  const superChat = await db.$transaction(async (tx) => {
+    await tx.payment.update({ where: { id: payment.id }, data: { status: "VERIFIED", verifiedAt: now } });
+    return tx.superChat.create({
+      data: {
+        streamId: payment.streamId,
+        paymentId: payment.id,
+        viewerName: payment.viewerName,
+        message: payment.message,
+        amountRupees: payment.amountRupees,
+        tierId: tier.id,
+        tierLabel: tier.label,
+        tierColor: tier.color,
+        durationSeconds: tier.durationSeconds,
+        animationIntensity: tier.animationIntensity,
+        isDemo: payment.isDemo,
+        createdAt: now,
+        expiresAt,
+      },
+    });
+  });
+
+  // Only broadcast to a live room; an ended stream still keeps the
+  // SuperChat in history/analytics, it just never animates for nobody.
+  if (payment.stream.status === "LIVE") {
+    emitSuperChatNew(payment.streamId, superChat);
+  }
+
+  return { status: "created", superChat };
+}

@@ -1,0 +1,50 @@
+.qr-share {
+  background: #1c1c2b;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.qr-box {
+  background: white;
+  padding: 8px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.qr-info {
+  min-width: 0;
+}
+
+.qr-label {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.qr-url {
+  margin: 0;
+  font-size: 13px;
+  font-family: monospace;
+  color: rgba(255, 255, 255, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qr-copy {
+  margin-top: 8px;
+  background: none;
+  border: none;
+  color: #8b8ffa;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+}
+.qr-copy:hover {
+  color: #a5a8ff;
+}

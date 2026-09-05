@@ -1,0 +1,76 @@
+import { z } from "zod";
+
+export const MESSAGE_MAX_LENGTH = 200;
+export const NAME_MAX_LENGTH = 40;
+export const MIN_AMOUNT_RUPEES = 1;
+export const MAX_AMOUNT_RUPEES = 100000;
+
+// Reject <, >, {, } outright — belt-and-braces against injection on top of
+// React's default output escaping on the frontend.
+const SAFE_TEXT = /^[^<>{}]*$/;
+
+export const registerSchema = z.object({
+  email: z.string().email().max(120),
+  password: z.string().min(8).max(128),
+  displayName: z.string().min(2).max(NAME_MAX_LENGTH).regex(SAFE_TEXT),
+});
+
+export const loginSchema = z.object({
+  email: z.string().email().max(120),
+  password: z.string().min(1).max(128),
+});
+
+export const createStreamSchema = z.object({
+  title: z.string().min(2).max(80).regex(SAFE_TEXT),
+});
+
+export const tierSchema = z.object({
+  id: z.string().min(1).max(40),
+  label: z.string().min(1).max(30).regex(SAFE_TEXT),
+  min: z.number().int().min(1),
+  max: z.number().int().min(1),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  durationSeconds: z.number().int().min(5).max(180),
+  animationIntensity: z.enum(["low", "medium", "high"]),
+});
+
+export const tierConfigSchema = z
+  .array(tierSchema)
+  .min(1)
+  .max(12)
+  .refine((tiers) => {
+    const sorted = [...tiers].sort((a, b) => a.min - b.min);
+    for (let i = 0; i < sorted.length; i++) {
+      const t = sorted[i];
+      if (t.min > t.max) return false;
+      const next = sorted[i + 1];
+      if (next && t.max >= next.min) return false;
+    }
+    return true;
+  }, "Tier ranges must be non-overlapping and each min must be <= max");
+
+export const streamSettingsSchema = z.object({
+  soundEnabled: z.boolean(),
+  animationIntensity: z.enum(["low", "medium", "high"]),
+  maxMessageLength: z.number().int().min(20).max(MESSAGE_MAX_LENGTH),
+});
+
+export const themeUpdateSchema = z.object({
+  themeId: z.string().min(1).max(40),
+});
+
+export const superChatPreviewSchema = z.object({
+  viewerName: z.string().min(1).max(NAME_MAX_LENGTH).regex(SAFE_TEXT),
+  message: z.string().max(MESSAGE_MAX_LENGTH).regex(SAFE_TEXT),
+  amountRupees: z.number().int().min(MIN_AMOUNT_RUPEES).max(MAX_AMOUNT_RUPEES),
+});
+
+export const createPaymentSchema = superChatPreviewSchema.extend({
+  slug: z.string().min(1).max(80),
+});
+
+export const demoSuperChatSchema = z.object({
+  amountRupees: z.number().int().min(MIN_AMOUNT_RUPEES).max(MAX_AMOUNT_RUPEES),
+  viewerName: z.string().min(1).max(NAME_MAX_LENGTH).regex(SAFE_TEXT).default("Demo Viewer"),
+  message: z.string().max(MESSAGE_MAX_LENGTH).regex(SAFE_TEXT).default("This is a demo Super Chat!"),
+});

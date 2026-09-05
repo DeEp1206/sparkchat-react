@@ -1,0 +1,119 @@
+import crypto from "crypto";
+import { Router } from "express";
+import { db } from "../lib/db.js";
+import { createPaymentSchema } from "../lib/validation.js";
+import { getPaymentProvider } from "../lib/payments/index.js";
+import { setMockOrderStatus, signMockWebhook } from "../lib/payments/mockProvider.js";
+import { finalizeVerifiedPayment } from "../lib/payments/finalize.js";
+import { resolveTier, parseTierConfig } from "../lib/tiers.js";
+import { rateLimitMiddleware } from "../lib/rateLimit.js";
+
+const router = Router();
+
+// POST /api/payments/create — viewer-facing, no auth (viewers aren't logged in).
+router.post("/create", rateLimitMiddleware("payment-create", { max: 15 }), async (req, res) => {
+  const parsed = createPaymentSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
+  const { slug, ...preview } = parsed.data;
+
+  const stream = await db.stream.findUnique({ where: { slug } });
+  if (!stream) return res.status(404).json({ error: "Stream not found" });
+  if (stream.status === "ENDED") {
+    return res.status(409).json({ error: "This stream has ended and is no longer accepting Super Chats." });
+  }
+
+  const settings = JSON.parse(stream.settings);
+  if (preview.message.length > settings.maxMessageLength) {
+    return res.status(400).json({ error: `Message exceeds this stream's ${settings.maxMessageLength}-character limit.` });
+  }
+
+  const tiers = parseTierConfig(stream.tierConfig);
+  const tier = resolveTier(preview.amountRupees, tiers);
+  const idempotencyKey = crypto.randomUUID();
+  const provider = getPaymentProvider();
+
+  const order = await provider.createOrder({
+    amountRupees: preview.amountRupees,
+    streamId: stream.id,
+    viewerName: preview.viewerName,
+    message: preview.message,
+    idempotencyKey,
+  });
+
+  const payment = await db.payment.create({
+    data: {
+      streamId: stream.id,
+      provider: provider.id,
+      providerOrderId: order.providerOrderId,
+      idempotencyKey,
+      amountRupees: preview.amountRupees,
+      viewerName: preview.viewerName,
+      message: preview.message,
+      status: "CREATED",
+    },
+  });
+
+  res.json({
+    paymentId: payment.id,
+    providerOrderId: order.providerOrderId,
+    clientPayload: order.clientPayload,
+    preview: { tierId: tier.id, tierLabel: tier.label, tierColor: tier.color, durationSeconds: tier.durationSeconds },
+  });
+});
+
+// POST /api/payments/mock-confirm — dev/demo only. Simulates a gateway
+// callback by signing a payload and posting it to the SAME webhook route
+// a real gateway would hit, rather than creating a SuperChat directly.
+router.post("/mock-confirm", rateLimitMiddleware("mock-confirm", { max: 30 }), async (req, res) => {
+  if ((process.env.PAYMENT_PROVIDER || "mock") !== "mock") {
+    return res.status(403).json({ error: "Mock confirmation is disabled when a real payment provider is configured." });
+  }
+
+  const { providerOrderId, outcome } = req.body || {};
+  if (!providerOrderId) return res.status(400).json({ error: "providerOrderId required" });
+
+  const payment = await db.payment.findUnique({ where: { providerOrderId } });
+  if (!payment) return res.status(404).json({ error: "Order not found" });
+
+  const status = outcome === "fail" ? "failed" : "paid";
+  setMockOrderStatus(providerOrderId, status);
+
+  const payload = { providerOrderId, status };
+  const signature = signMockWebhook(payload);
+
+  const webhookRes = await fetch(`http://127.0.0.1:${process.env.PORT || 4000}/api/payments/webhook`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-mock-signature": signature },
+    body: JSON.stringify(payload),
+  });
+  const result = await webhookRes.json();
+  res.status(webhookRes.status).json(result);
+});
+
+// POST /api/payments/webhook — the ONE entry point into SuperChat creation,
+// regardless of which provider is configured. Real gateways (and the mock
+// confirm route above) both post here.
+router.post("/webhook", async (req, res) => {
+  const provider = getPaymentProvider();
+  const rawBody = req.rawBody; // captured by express.json's verify hook, see server.js
+
+  const signatureHeader =
+    provider.id === "mock" ? req.headers["x-mock-signature"] : req.headers["x-razorpay-signature"];
+
+  const verified = provider.verifyWebhookSignature(rawBody, signatureHeader);
+  if (!verified) return res.status(401).json({ error: "Invalid webhook signature" });
+
+  if (verified.status === "failed") {
+    await db.payment.updateMany({
+      where: { providerOrderId: verified.providerOrderId, status: { in: ["CREATED", "PENDING"] } },
+      data: { status: "FAILED" },
+    });
+    return res.json({ ok: true, status: "failed" });
+  }
+
+  const result = await finalizeVerifiedPayment(verified.providerOrderId);
+  if (result.status === "not_found") return res.json({ ok: true });
+  res.json({ ok: true, status: result.status, superChat: result.superChat });
+});
+
+export default router;

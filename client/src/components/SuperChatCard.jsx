@@ -1,0 +1,155 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { getTheme } from "../themeEngine/themes.js";
+import "./SuperChatCard.css";
+
+const ENTRANCE_CLASS = {
+  "rise-in": "sc-anim-rise",
+  "slide-in": "sc-anim-rise",
+  "pop-in": "sc-anim-pop sc-anim-rise",
+  "glitch-in": "sc-anim-glitch",
+  "zoom-in": "sc-anim-rise",
+};
+
+const CORNER_CLASS = { rounded: "sc-corner-rounded", sharp: "sc-corner-sharp", pixel: "sc-corner-sharp" };
+
+const INTENSITY_SCALE = { low: 0.6, medium: 1, high: 1.5 };
+const PARTICLE_COUNT = { low: 3, medium: 6, high: 10 };
+
+/**
+ * Renders ANY theme for ANY tier. Theme controls the shell — palette,
+ * font, corner style, particles, entrance animation. Tier controls the
+ * accent — the color bar/glow and the amount badge. This is what
+ * "amount -> tier; streamer theme -> appearance" means in code, and why
+ * there's exactly one card component instead of one per theme.
+ */
+export default function SuperChatCard({ superChat, themeId, onExpire }) {
+  // Snapshot the theme at mount time. If the streamer changes the theme
+  // while this card is already on screen, it keeps rendering under the
+  // theme that was active when it appeared rather than reskinning
+  // mid-animation — only cards created after the change use the new theme.
+  const [mountedThemeId] = useState(themeId);
+  const theme = useMemo(() => getTheme(mountedThemeId), [mountedThemeId]);
+
+  const [remainingMs, setRemainingMs] = useState(() => new Date(superChat.expiresAt).getTime() - Date.now());
+  const intervalRef = useRef(null);
+  const timeoutRef = useRef(null);
+
+  // Every card owns its own independent timer — never a shared/global
+  // interval. N cards on screen means N independent timeouts, each
+  // computed from that card's own expiresAt.
+  useEffect(() => {
+    const expiresAtMs = new Date(superChat.expiresAt).getTime();
+
+    intervalRef.current = setInterval(() => {
+      setRemainingMs(Math.max(0, expiresAtMs - Date.now()));
+    }, 250);
+
+    const msLeft = Math.max(0, expiresAtMs - Date.now());
+    timeoutRef.current = setTimeout(() => onExpire(superChat.id), msLeft);
+
+    return () => {
+      clearInterval(intervalRef.current);
+      clearTimeout(timeoutRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [superChat.id, superChat.expiresAt]);
+
+  const totalMs = superChat.durationSeconds * 1000;
+  const progress = Math.max(0, Math.min(1, remainingMs / totalMs));
+  const isExiting = remainingMs <= 0;
+
+  const intensityScale = INTENSITY_SCALE[superChat.animationIntensity] ?? 1;
+  const baseGlowPx = theme.glowIntensity === "strong" ? 32 : theme.glowIntensity === "soft" ? 16 : 0;
+
+  const cardStyle = {
+    background: theme.palette.surface,
+    borderColor: theme.palette.border,
+    fontFamily: theme.bodyFont,
+    boxShadow:
+      baseGlowPx === 0
+        ? undefined
+        : `0 0 ${baseGlowPx * intensityScale}px ${superChat.tierColor}55, 0 0 ${
+            (theme.glowIntensity === "strong" ? 12 : 6) * intensityScale
+          }px ${theme.palette.glow}44`,
+  };
+
+  return (
+    <div
+      className={[
+        "sc-card",
+        CORNER_CLASS[theme.corners],
+        theme.surface === "glass" ? "sc-glass" : "",
+        ENTRANCE_CLASS[theme.entrance],
+        isExiting ? "sc-anim-fadeout" : "",
+      ].join(" ")}
+      style={cardStyle}
+      role="status"
+      aria-label={`Super Chat from ${superChat.viewerName}, ₹${superChat.amountRupees}`}
+    >
+      {theme.textureCss && <div className="sc-texture" style={{ backgroundImage: theme.textureCss }} />}
+      <Particles style={theme.particles} color={superChat.tierColor} intensity={superChat.animationIntensity} />
+
+      <div className="sc-header">
+        <div className="sc-identity">
+          <p className="sc-name" style={{ fontFamily: theme.displayFont, color: theme.palette.text }}>
+            {superChat.viewerName}
+            {superChat.isDemo && <span className="sc-demo-badge">Demo</span>}
+          </p>
+          <p className="sc-tier-label" style={{ color: theme.palette.subtext }}>
+            {superChat.tierLabel}
+          </p>
+        </div>
+        <div
+          className="sc-amount"
+          style={{ background: `${superChat.tierColor}2a`, color: superChat.tierColor, borderColor: `${superChat.tierColor}88` }}
+        >
+          ₹{superChat.amountRupees}
+        </div>
+      </div>
+
+      {superChat.message && (
+        <p className="sc-message" style={{ color: theme.palette.text }}>
+          {superChat.message}
+        </p>
+      )}
+
+      <div className="sc-progress-track">
+        <div className="sc-progress-fill" style={{ width: `${progress * 100}%`, background: superChat.tierColor }} />
+      </div>
+    </div>
+  );
+}
+
+function Particles({ style, color, intensity }) {
+  if (style === "none") return null;
+
+  if (style === "scanlines") {
+    const opacity = { low: 0.1, medium: 0.2, high: 0.32 }[intensity] ?? 0.2;
+    return (
+      <div
+        className="sc-scanlines"
+        style={{ opacity, backgroundImage: `repeating-linear-gradient(0deg, ${color}33 0px, transparent 1px, transparent 3px)` }}
+      />
+    );
+  }
+
+  const count = PARTICLE_COUNT[intensity] ?? 6;
+  const items = Array.from({ length: count });
+  const animName = { sparkles: "sparkle-float", confetti: "confetti-fall", pixels: "sparkle-float", embers: "ember-rise", petals: "petal-drift" }[style];
+
+  return (
+    <div className="sc-particles">
+      {items.map((_, i) => (
+        <span
+          key={i}
+          className={style === "confetti" ? "sc-particle sc-particle-confetti" : "sc-particle"}
+          style={{
+            left: `${(100 / (count + 1)) * (i + 1)}%`,
+            background: color,
+            animation: `${animName} ${1.6 + (i % 3) * 0.4}s ease-in ${i * 0.15}s infinite`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}

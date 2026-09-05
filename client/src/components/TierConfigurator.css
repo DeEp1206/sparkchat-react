@@ -1,0 +1,109 @@
+.tier-config {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tier-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  align-items: center;
+  background: #1c1c2b;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+@media (min-width: 640px) {
+  .tier-row {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+.tier-label {
+  grid-column: span 2;
+}
+@media (min-width: 640px) {
+  .tier-label {
+    grid-column: span 1;
+  }
+}
+
+.tier-range {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.tier-num {
+  width: 64px;
+}
+
+.tier-color {
+  height: 36px;
+  width: 100%;
+  border-radius: 8px;
+  background: #13131f;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 2px;
+}
+
+.tier-duration {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.tier-intensity {
+  font-size: 14px;
+}
+
+.tier-remove {
+  background: none;
+  border: none;
+  color: #f87171;
+  font-size: 13px;
+  cursor: pointer;
+  justify-self: end;
+}
+.tier-remove:hover {
+  color: #fca5a5;
+}
+
+.tier-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tier-add {
+  background: none;
+  border: none;
+  color: #8b8ffa;
+  font-size: 14px;
+  cursor: pointer;
+}
+.tier-add:hover {
+  color: #a5a8ff;
+}
+
+.tier-actions .btn {
+  margin-left: auto;
+}
+
+.tier-error {
+  color: #f87171;
+  font-size: 14px;
+  margin: 0;
+}
+
+.tier-hint {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+  margin: 0;
+}

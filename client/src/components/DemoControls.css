@@ -1,0 +1,17 @@
+.demo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.demo-error {
+  color: #f87171;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.demo-hint {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+  margin-top: 8px;
+}
