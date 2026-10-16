@@ -118,7 +118,6 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="dash-header-actions">
-          {stream.soundTips?.length > 0 && <button type="button" className="btn" onClick={testSoundTip}>Test sound</button>}
           {stream.status === "LIVE" && (
             <button onClick={endStream} className="btn btn-danger">
               End stream
@@ -148,7 +147,7 @@ export default function DashboardPage() {
           )}
           {tab === "Theme" && <ThemeSelector activeThemeId={stream.activeThemeId} onSelect={updateTheme} disabled={savingTheme} />}
           {tab === "Tiers" && <TierConfigurator tiers={stream.tierConfig} onSave={saveTiers} saving={savingTiers} />}
-          {tab === "Sound tips" && <SoundTipsForm key={stream.id} streamId={stream.id} initial={stream.soundTips || []} onSaved={(soundTips) => setStream((s) => ({ ...s, soundTips }))} />}
+          {tab === "Sound tips" && <SoundTipsForm key={stream.id} streamId={stream.id} initial={stream.soundTips || []} onSaved={(soundTips) => setStream((s) => ({ ...s, soundTips }))} onTestSoundTip={testSoundTip} />}
           {tab === "Moderation" && <ModerationPanel superChats={history} onDelete={deleteSuperChat} />}
           {tab === "Analytics" && <AnalyticsPanel superChats={history} />}
         </div>
@@ -166,7 +165,7 @@ export default function DashboardPage() {
   );
 }
 
-function SoundTipsForm({ streamId, initial = [], onSaved }) {
+function SoundTipsForm({ streamId, initial = [], onSaved, onTestSoundTip }) {
   const [items, setItems] = useState(initial);
   const [name, setName] = useState("");
   const [audioUrl, setAudioUrl] = useState("");
@@ -197,7 +196,7 @@ function SoundTipsForm({ streamId, initial = [], onSaved }) {
 
   return <section className="settings-form card">
     <div><h2 className="settings-title">Sound tip pack</h2><p className="settings-help">Add a name, public HTTPS audio URL or a local /sounds/file.mp3 path, and extra price.</p></div>
-    {items.map((item) => <div className="soundtip-row" key={item.id}><div><strong>{item.name}</strong><span>₹{item.priceRupees} add-on</span></div><audio controls preload="none" src={resolveSoundUrl(item.audioUrl)} /><button type="button" className="btn btn-danger" disabled={saving} onClick={() => save(items.filter((sound) => sound.id !== item.id))}>Remove</button></div>)}
+    {items.map((item) => <div className="soundtip-row" key={item.id}><div><strong>{item.name}</strong><span>₹{item.priceRupees} add-on</span></div><audio controls preload="none" src={resolveSoundUrl(item.audioUrl)} /><button type="button" className="btn" onClick={() => onTestSoundTip(item)}>Test sound</button><button type="button" className="btn btn-danger" disabled={saving} onClick={() => save(items.filter((sound) => sound.id !== item.id))}>Remove</button></div>)}
     <form className="soundtip-add" onSubmit={add}>
       <input className="input" placeholder="Sound name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} required />
       <input className="input" placeholder="https://… or /sounds/file.mp3" value={audioUrl} onChange={(e) => setAudioUrl(e.target.value)} required />
