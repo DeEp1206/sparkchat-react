@@ -70,10 +70,21 @@ export const createPaymentSchema = superChatPreviewSchema.extend({
   soundTipId: z.string().max(40).nullable().optional(),
 });
 
+function isAllowedSoundUrl(value) {
+  if (value.startsWith("/sounds/")) {
+    return !value.includes("\\") && !value.split("/").includes("..");
+  }
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export const soundTipsSchema = z.array(z.object({
   id: z.string().min(1).max(40),
   name: z.string().trim().min(1).max(40).regex(SAFE_TEXT),
-  audioUrl: z.string().url().max(500).refine((value) => value.startsWith("https://"), "Audio URL must use HTTPS"),
+  audioUrl: z.string().min(1).max(500).refine(isAllowedSoundUrl, "Use an HTTPS audio URL or a local /sounds/... path"),
   priceRupees: z.number().int().min(1).max(100000),
 })).max(20).refine((items) => new Set(items.map((item) => item.id)).size === items.length, "Sound ids must be unique");
 
