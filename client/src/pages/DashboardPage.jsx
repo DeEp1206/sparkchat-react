@@ -22,8 +22,13 @@ export default function DashboardPage() {
   const [savingTheme, setSavingTheme] = useState(false);
   const [savingTiers, setSavingTiers] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  const [soundPlaybackMessage, setSoundPlaybackMessage] = useState("");
 
-  const { themeId, superChats, expireLocally, connected } = useStreamSocket(streamId, { playSoundTips: true });
+  const reportSoundPlaybackError = useCallback((message) => setSoundPlaybackMessage(message), []);
+  const { themeId, superChats, expireLocally, connected } = useStreamSocket(streamId, {
+    playSoundTips: true,
+    onSoundPlaybackError: reportSoundPlaybackError,
+  });
 
   const loadStream = useCallback(async () => {
     const { ok, status, data } = await api.get(`/streams/${streamId}`);
@@ -80,6 +85,23 @@ export default function DashboardPage() {
     setStream((s) => (s ? { ...s, status: "ENDED" } : s));
   }
 
+  function testSoundTip() {
+    const soundTip = stream.soundTips?.[0];
+    if (!soundTip) {
+      setSoundPlaybackMessage("Add a sound tip first, then use this button to test it.");
+      return;
+    }
+
+    setSoundPlaybackMessage("");
+    const audio = new Audio(soundTip.audioUrl);
+    audio.onerror = () => setSoundPlaybackMessage("Could not load this audio URL. Check the URL and try its preview in Sound tips.");
+    audio.play()
+      .then(() => setSoundPlaybackMessage(`Playing “${soundTip.name}”. Sound tips are enabled for this streamer page.`))
+      .catch((error) => setSoundPlaybackMessage(error?.name === "NotAllowedError"
+        ? "The browser blocked audio. Click Test sound again and allow sound for this site."
+        : "Could not play this audio. Check that its URL is publicly accessible."));
+  }
+
   if (loadError) return <main className="dash-loading">{loadError}</main>;
   if (!stream) return <main className="dash-loading">Loading dashboard…</main>;
 
@@ -94,12 +116,16 @@ export default function DashboardPage() {
             {stream.status === "LIVE" ? "🔴 Live" : "Ended"} · {connected ? "Realtime connected" : "Connecting…"}
           </p>
         </div>
-        {stream.status === "LIVE" && (
-          <button onClick={endStream} className="btn btn-danger">
-            End stream
-          </button>
-        )}
+        <div className="dash-header-actions">
+          {stream.soundTips?.length > 0 && <button type="button" className="btn" onClick={testSoundTip}>Test sound</button>}
+          {stream.status === "LIVE" && (
+            <button onClick={endStream} className="btn btn-danger">
+              End stream
+            </button>
+          )}
+        </div>
       </header>
+      {soundPlaybackMessage && <p className="dash-sound-message" role="status">{soundPlaybackMessage}</p>}
 
       <QRShare viewerUrl={viewerUrl} />
 

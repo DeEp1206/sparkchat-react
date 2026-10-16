@@ -17,7 +17,7 @@ const RT_EVENTS = {
  * refreshes) it re-joins the room and the server replies with a full
  * SYNC_STATE snapshot, so the client never has to guess what it missed.
  */
-export function useStreamSocket(streamId, { playSoundTips = false } = {}) {
+export function useStreamSocket(streamId, { playSoundTips = false, onSoundPlaybackError } = {}) {
   const [connected, setConnected] = useState(false);
   const [themeId, setThemeId] = useState(null);
   const [settings, setSettings] = useState(null);
@@ -50,7 +50,11 @@ export function useStreamSocket(streamId, { playSoundTips = false } = {}) {
       setSuperChats((prev) => [...prev, sc]);
       if (playSoundTips && sc.soundTipAudioUrl) {
         const audio = new Audio(sc.soundTipAudioUrl);
-        audio.play().catch(() => {});
+        audio.play().catch((error) => {
+          onSoundPlaybackError?.(error?.name === "NotAllowedError"
+            ? "Browser blocked sound playback. Use Test sound on the streamer dashboard first."
+            : "Could not play this sound. Check that its audio URL is publicly accessible.");
+        });
       }
     });
 
@@ -66,7 +70,7 @@ export function useStreamSocket(streamId, { playSoundTips = false } = {}) {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [streamId, playSoundTips]);
+  }, [streamId, playSoundTips, onSoundPlaybackError]);
 
   // Called by a SuperChatCard when its own independent timer expires, so
   // it disappears locally without waiting on a server round-trip.
