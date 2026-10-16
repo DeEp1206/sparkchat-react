@@ -130,3 +130,11 @@
 .settings-num {
   width: 80px;
 }
+
+.settings-help { margin: -4px 0 0; color: rgba(255,255,255,.48); font-size: 13px; line-height: 1.5; }
+.soundtip-row { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid rgba(255,255,255,.08); }
+.soundtip-row > div { display:flex; flex:1; flex-direction:column; gap:3px; font-size:14px; }
+.soundtip-row span { color:rgba(255,255,255,.48); font-size:12px; }
+.soundtip-row audio { width:180px; height:34px; }
+.soundtip-add { display:flex; flex-direction:column; gap:10px; margin-top:4px; }
+@media (max-width:600px) { .soundtip-row { flex-wrap:wrap; } .soundtip-row audio { order:3; width:100%; } }

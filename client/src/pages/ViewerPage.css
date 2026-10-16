@@ -70,3 +70,14 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+.viewer-leaderboard { width:calc(100% - 32px); max-width:560px; margin:0 auto 108px; padding:18px; border:1px solid rgba(255,255,255,.1); border-radius:16px; background:rgba(0,0,0,.22); }
+.leaderboard-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+.leaderboard-heading h2 { margin:0; font-size:15px; }
+.leaderboard-heading > span { color:rgba(255,255,255,.5); font-size:12px; }
+.viewer-leaderboard ol { list-style:none; margin:0; padding:0; }
+.viewer-leaderboard li { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid rgba(255,255,255,.08); }
+.leaderboard-rank { width:26px; color:rgba(255,255,255,.4); font-size:12px; }
+.leaderboard-name { display:flex; flex:1; flex-direction:column; gap:3px; font-size:14px; }
+.leaderboard-name small,.viewer-leaderboard li strong { color:rgba(255,255,255,.55); font-size:12px; }
+.leaderboard-empty { color:rgba(255,255,255,.5); font-size:13px; margin-bottom:0; }

@@ -67,7 +67,15 @@ export const superChatPreviewSchema = z.object({
 
 export const createPaymentSchema = superChatPreviewSchema.extend({
   slug: z.string().min(1).max(80),
+  soundTipId: z.string().max(40).nullable().optional(),
 });
+
+export const soundTipsSchema = z.array(z.object({
+  id: z.string().min(1).max(40),
+  name: z.string().trim().min(1).max(40).regex(SAFE_TEXT),
+  audioUrl: z.string().url().max(500).refine((value) => value.startsWith("https://"), "Audio URL must use HTTPS"),
+  priceRupees: z.number().int().min(1).max(100000),
+})).max(20).refine((items) => new Set(items.map((item) => item.id)).size === items.length, "Sound ids must be unique");
 
 export const demoSuperChatSchema = z.object({
   amountRupees: z.number().int().min(MIN_AMOUNT_RUPEES).max(MAX_AMOUNT_RUPEES),

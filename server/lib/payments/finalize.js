@@ -59,6 +59,8 @@ export async function finalizeVerifiedPayment(providerOrderId) {
         tierColor: tier.color,
         durationSeconds: tier.durationSeconds,
         animationIntensity: tier.animationIntensity,
+        soundTipName: payment.soundTipName,
+        soundTipAudioUrl: payment.soundTipAudioUrl,
         isDemo: payment.isDemo,
         createdAt: now,
         expiresAt,

@@ -11,7 +11,7 @@ import DemoControls from "../components/DemoControls.jsx";
 import ModerationPanel from "../components/ModerationPanel.jsx";
 import "./DashboardPage.css";
 
-const TABS = ["Overview", "Theme", "Tiers", "Moderation", "Analytics"];
+const TABS = ["Overview", "Theme", "Tiers", "Sound tips", "Moderation", "Analytics"];
 
 export default function DashboardPage() {
   const { streamId } = useParams();
@@ -23,7 +23,7 @@ export default function DashboardPage() {
   const [savingTiers, setSavingTiers] = useState(false);
   const [loadError, setLoadError] = useState(null);
 
-  const { themeId, superChats, expireLocally, connected } = useStreamSocket(streamId);
+  const { themeId, superChats, expireLocally, connected } = useStreamSocket(streamId, { playSoundTips: true });
 
   const loadStream = useCallback(async () => {
     const { ok, status, data } = await api.get(`/streams/${streamId}`);
@@ -121,6 +121,7 @@ export default function DashboardPage() {
           )}
           {tab === "Theme" && <ThemeSelector activeThemeId={stream.activeThemeId} onSelect={updateTheme} disabled={savingTheme} />}
           {tab === "Tiers" && <TierConfigurator tiers={stream.tierConfig} onSave={saveTiers} saving={savingTiers} />}
+          {tab === "Sound tips" && <SoundTipsForm key={stream.id} streamId={stream.id} initial={stream.soundTips || []} onSaved={(soundTips) => setStream((s) => ({ ...s, soundTips }))} />}
           {tab === "Moderation" && <ModerationPanel superChats={history} onDelete={deleteSuperChat} />}
           {tab === "Analytics" && <AnalyticsPanel superChats={history} />}
         </div>
@@ -136,6 +137,42 @@ export default function DashboardPage() {
       </div>
     </main>
   );
+}
+
+function SoundTipsForm({ streamId, initial = [], onSaved }) {
+  const [items, setItems] = useState(initial);
+  const [name, setName] = useState("");
+  const [audioUrl, setAudioUrl] = useState("");
+  const [priceRupees, setPriceRupees] = useState(20);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save(next) {
+    setSaving(true); setError("");
+    const { ok, data } = await api.patch(`/streams/${streamId}/sound-tips`, { soundTips: next });
+    setSaving(false);
+    if (!ok) { setError(data?.error || "Could not save sound tips"); return; }
+    setItems(data.soundTips); onSaved(data.soundTips);
+  }
+
+  async function add(e) {
+    e.preventDefault();
+    if (!name.trim() || !audioUrl.trim()) return;
+    const next = [...items, { id: crypto.randomUUID(), name: name.trim(), audioUrl: audioUrl.trim(), priceRupees: Number(priceRupees) }];
+    await save(next); setName(""); setAudioUrl("");
+  }
+
+  return <section className="settings-form card">
+    <div><h2 className="settings-title">Sound tip pack</h2><p className="settings-help">Add a name, public HTTPS audio link, and extra price. Supporters can add one to their Super Chat.</p></div>
+    {items.map((item) => <div className="soundtip-row" key={item.id}><div><strong>{item.name}</strong><span>₹{item.priceRupees} add-on</span></div><audio controls preload="none" src={item.audioUrl} /><button type="button" className="btn btn-danger" disabled={saving} onClick={() => save(items.filter((sound) => sound.id !== item.id))}>Remove</button></div>)}
+    <form className="soundtip-add" onSubmit={add}>
+      <input className="input" placeholder="Sound name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} required />
+      <input className="input" type="url" placeholder="https://… audio file URL" value={audioUrl} onChange={(e) => setAudioUrl(e.target.value)} required />
+      <label className="settings-row">Extra price (₹)<input className="input settings-num" type="number" min={1} max={100000} value={priceRupees} onChange={(e) => setPriceRupees(Number(e.target.value))} required /></label>
+      {error && <p className="auth-error">{error}</p>}
+      <button className="btn btn-primary" disabled={saving || items.length >= 20}>{saving ? "Saving…" : "Add sound"}</button>
+    </form>
+  </section>;
 }
 
 function SettingsForm({ streamId, initial }) {

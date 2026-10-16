@@ -50,6 +50,7 @@ model Stream {
   // Streamer toggles for sound/animation intensity, stored as JSON:
   // { soundEnabled, animationIntensity, maxMessageLength }
   settings String // JSON
+  soundTips String @default("[]") // [{ id, name, audioUrl, priceRupees }]
 
   createdAt DateTime  @default(now())
   endedAt   DateTime?
@@ -77,6 +78,9 @@ model Payment {
   status          String @default("CREATED")
   viewerName      String
   message         String
+  soundTipId      String?
+  soundTipName    String?
+  soundTipAudioUrl String?
   isDemo          Boolean   @default(false)
   createdAt       DateTime  @default(now())
   verifiedAt      DateTime?
@@ -109,6 +113,8 @@ model SuperChat {
   tierColor       String
   durationSeconds Int
   animationIntensity String @default("medium") // "low" | "medium" | "high" — snapshot of the tier's configured intensity
+  soundTipName String?
+  soundTipAudioUrl String?
 
   isDemo    Boolean  @default(false)
   isDeleted Boolean  @default(false) // moderation soft-delete

@@ -17,7 +17,7 @@ const RT_EVENTS = {
  * refreshes) it re-joins the room and the server replies with a full
  * SYNC_STATE snapshot, so the client never has to guess what it missed.
  */
-export function useStreamSocket(streamId) {
+export function useStreamSocket(streamId, { playSoundTips = false } = {}) {
   const [connected, setConnected] = useState(false);
   const [themeId, setThemeId] = useState(null);
   const [settings, setSettings] = useState(null);
@@ -48,6 +48,10 @@ export function useStreamSocket(streamId) {
 
     socket.on(RT_EVENTS.SUPERCHAT_NEW, (sc) => {
       setSuperChats((prev) => [...prev, sc]);
+      if (playSoundTips && sc.soundTipAudioUrl) {
+        const audio = new Audio(sc.soundTipAudioUrl);
+        audio.play().catch(() => {});
+      }
     });
 
     socket.on(RT_EVENTS.SUPERCHAT_DELETED, ({ id }) => {
@@ -62,7 +66,7 @@ export function useStreamSocket(streamId) {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [streamId]);
+  }, [streamId, playSoundTips]);
 
   // Called by a SuperChatCard when its own independent timer expires, so
   // it disappears locally without waiting on a server round-trip.

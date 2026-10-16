@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { Router } from "express";
 import { db } from "../lib/db.js";
 import { requireAuth, assertStreamOwnership } from "../lib/auth.js";
-import { createStreamSchema, tierConfigSchema, streamSettingsSchema, themeUpdateSchema } from "../lib/validation.js";
+import { createStreamSchema, tierConfigSchema, streamSettingsSchema, themeUpdateSchema, soundTipsSchema } from "../lib/validation.js";
 import { serializeTierConfig, parseTierConfig, DEFAULT_TIERS } from "../lib/tiers.js";
 import { DEFAULT_THEME_ID, THEME_MAP } from "../lib/themeEngine/themes.js";
 import { emitThemeChanged, emitTiersUpdated, emitSettingsUpdated, emitStreamEnded } from "../lib/realtime/emit.js";
@@ -57,10 +57,24 @@ router.get("/public/:slug", async (req, res) => {
 router.get("/public/:slug/tiers", async (req, res) => {
   const stream = await db.stream.findUnique({
     where: { slug: req.params.slug },
-    select: { tierConfig: true, settings: true, status: true },
+    select: { tierConfig: true, settings: true, soundTips: true, status: true },
   });
   if (!stream) return res.status(404).json({ error: "Stream not found" });
-  res.json({ tiers: parseTierConfig(stream.tierConfig), settings: JSON.parse(stream.settings), status: stream.status });
+  res.json({ tiers: parseTierConfig(stream.tierConfig), settings: JSON.parse(stream.settings), soundTips: JSON.parse(stream.soundTips || "[]"), status: stream.status });
+});
+
+router.get("/public/:slug/leaderboard/monthly", async (req, res) => {
+  const stream = await db.stream.findUnique({ where: { slug: req.params.slug }, select: { id: true } });
+  if (!stream) return res.status(404).json({ error: "Stream not found" });
+  const now = new Date();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const leaders = await db.superChat.groupBy({
+    by: ["viewerName"],
+    where: { streamId: stream.id, isDemo: false, createdAt: { gte: monthStart } },
+    _sum: { amountRupees: true }, _count: { id: true },
+    orderBy: { _sum: { amountRupees: "desc" } }, take: 10,
+  });
+  res.json({ month: monthStart.toISOString(), leaders: leaders.map((entry) => ({ viewerName: entry.viewerName, amountRupees: entry._sum.amountRupees || 0, tips: entry._count.id })) });
 });
 
 // ---- Owner-only: single stream detail + actions ----
@@ -68,7 +82,16 @@ router.get("/public/:slug/tiers", async (req, res) => {
 router.get("/:streamId", requireAuth, async (req, res) => {
   const stream = await assertStreamOwnership(req.params.streamId, req.streamer.id);
   if (!stream) return res.status(404).json({ error: "Not found" });
-  res.json({ stream: { ...stream, tierConfig: parseTierConfig(stream.tierConfig), settings: JSON.parse(stream.settings) } });
+  res.json({ stream: { ...stream, tierConfig: parseTierConfig(stream.tierConfig), settings: JSON.parse(stream.settings), soundTips: JSON.parse(stream.soundTips || "[]") } });
+});
+
+router.patch("/:streamId/sound-tips", requireAuth, async (req, res) => {
+  const stream = await assertStreamOwnership(req.params.streamId, req.streamer.id);
+  if (!stream) return res.status(404).json({ error: "Not found" });
+  const parsed = soundTipsSchema.safeParse(req.body?.soundTips);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid sound tip configuration", details: parsed.error.flatten() });
+  await db.stream.update({ where: { id: stream.id }, data: { soundTips: JSON.stringify(parsed.data) } });
+  res.json({ ok: true, soundTips: parsed.data });
 });
 
 router.patch("/:streamId", requireAuth, async (req, res) => {

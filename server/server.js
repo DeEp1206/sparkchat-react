@@ -99,6 +99,8 @@ io.on("connection", (socket) => {
           tierColor: sc.tierColor,
           durationSeconds: sc.durationSeconds,
           animationIntensity: sc.animationIntensity,
+          soundTipName: sc.soundTipName || null,
+          soundTipAudioUrl: sc.soundTipAudioUrl || null,
           isDemo: sc.isDemo,
           createdAt: sc.createdAt.toISOString(),
           expiresAt: sc.expiresAt.toISOString(),

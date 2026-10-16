@@ -13,6 +13,9 @@ export default function ViewerPage() {
   const [title, setTitle] = useState("");
   const [tiers, setTiers] = useState([]);
   const [maxMessageLength, setMaxMessageLength] = useState(200);
+  const [soundTips, setSoundTips] = useState([]);
+  const [leaders, setLeaders] = useState([]);
+  const [leaderboardMonth, setLeaderboardMonth] = useState("");
   const [notFound, setNotFound] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -30,14 +33,26 @@ export default function ViewerPage() {
       if (tierRes.ok) {
         setTiers(tierRes.data.tiers);
         setMaxMessageLength(tierRes.data.settings.maxMessageLength);
+        setSoundTips(tierRes.data.soundTips || []);
       }
+      const leaderboardRes = await api.get(`/streams/public/${slug}/leaderboard/monthly`);
+      if (leaderboardRes.ok) { setLeaders(leaderboardRes.data.leaders); setLeaderboardMonth(leaderboardRes.data.month); }
     })();
+  }, [slug]);
+
+  useEffect(() => {
+    const refreshLeaderboard = async () => {
+      const { ok, data } = await api.get(`/streams/public/${slug}/leaderboard/monthly`);
+      if (ok) { setLeaders(data.leaders); setLeaderboardMonth(data.month); }
+    };
+    const timer = setInterval(refreshLeaderboard, 30000);
+    return () => clearInterval(timer);
   }, [slug]);
 
   // Only join the socket room once we know the real stream id — the
   // viewer page never has, and never needs, any control over theme,
   // colors, durations, or streamer settings; it only ever receives them.
-  const { themeId, status, superChats, expireLocally, connected } = useStreamSocket(streamId || "");
+  const { themeId, status, superChats, expireLocally, connected } = useStreamSocket(streamId || "", { playSoundTips: true });
 
   if (notFound) {
     return (
@@ -68,6 +83,11 @@ export default function ViewerPage() {
         ))}
       </section>
 
+      <section className="viewer-leaderboard" aria-label="Monthly supporter leaderboard">
+        <div className="leaderboard-heading"><h2>Supporter leaderboard</h2><span>{leaderboardMonth ? new Date(leaderboardMonth).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" }) : "This month"}</span></div>
+        {leaders.length ? <ol>{leaders.map((leader, index) => <li key={leader.viewerName}><span className="leaderboard-rank">{String(index + 1).padStart(2, "0")}</span><span className="leaderboard-name">{leader.viewerName}<small>{leader.tips} {leader.tips === 1 ? "tip" : "tips"}</small></span><strong>₹{leader.amountRupees.toLocaleString("en-IN")}</strong></li>)}</ol> : <p className="leaderboard-empty">Be the first supporter this month.</p>}
+      </section>
+
       <div className="viewer-cta-bar">
         <button onClick={() => setModalOpen(true)} disabled={status === "ENDED"} className="viewer-cta" style={{ background: theme.palette.glow, color: "#0a0a0a" }}>
           {status === "ENDED" ? "Stream has ended" : "Send a Super Chat"}
@@ -75,7 +95,7 @@ export default function ViewerPage() {
       </div>
 
       {modalOpen && streamId && (
-        <PaymentModal slug={slug} tiers={tiers} maxMessageLength={maxMessageLength} onClose={() => setModalOpen(false)} />
+        <PaymentModal slug={slug} tiers={tiers} soundTips={soundTips} maxMessageLength={maxMessageLength} onClose={() => setModalOpen(false)} />
       )}
     </main>
   );
