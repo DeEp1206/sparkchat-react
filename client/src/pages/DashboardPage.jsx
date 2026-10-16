@@ -9,6 +9,7 @@ import AnalyticsPanel from "../components/AnalyticsPanel.jsx";
 import QRShare from "../components/QRShare.jsx";
 import DemoControls from "../components/DemoControls.jsx";
 import ModerationPanel from "../components/ModerationPanel.jsx";
+import { resolveSoundUrl } from "../utils/soundUrl.js";
 import "./DashboardPage.css";
 
 const TABS = ["Overview", "Theme", "Tiers", "Sound tips", "Moderation", "Analytics"];
@@ -93,7 +94,7 @@ export default function DashboardPage() {
     }
 
     setSoundPlaybackMessage("");
-    const audio = new Audio(soundTip.audioUrl);
+    const audio = new Audio(resolveSoundUrl(soundTip.audioUrl));
     audio.onerror = () => setSoundPlaybackMessage("Could not load this audio URL. Check the URL and try its preview in Sound tips.");
     audio.play()
       .then(() => setSoundPlaybackMessage(`Playing “${soundTip.name}”. Sound tips are enabled for this streamer page.`))
@@ -196,7 +197,7 @@ function SoundTipsForm({ streamId, initial = [], onSaved }) {
 
   return <section className="settings-form card">
     <div><h2 className="settings-title">Sound tip pack</h2><p className="settings-help">Add a name, public HTTPS audio URL or a local /sounds/file.mp3 path, and extra price.</p></div>
-    {items.map((item) => <div className="soundtip-row" key={item.id}><div><strong>{item.name}</strong><span>₹{item.priceRupees} add-on</span></div><audio controls preload="none" src={item.audioUrl} /><button type="button" className="btn btn-danger" disabled={saving} onClick={() => save(items.filter((sound) => sound.id !== item.id))}>Remove</button></div>)}
+    {items.map((item) => <div className="soundtip-row" key={item.id}><div><strong>{item.name}</strong><span>₹{item.priceRupees} add-on</span></div><audio controls preload="none" src={resolveSoundUrl(item.audioUrl)} /><button type="button" className="btn btn-danger" disabled={saving} onClick={() => save(items.filter((sound) => sound.id !== item.id))}>Remove</button></div>)}
     <form className="soundtip-add" onSubmit={add}>
       <input className="input" placeholder="Sound name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} required />
       <input className="input" placeholder="https://… or /sounds/file.mp3" value={audioUrl} onChange={(e) => setAudioUrl(e.target.value)} required />

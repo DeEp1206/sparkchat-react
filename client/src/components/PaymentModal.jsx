@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../api.js";
+import { resolveSoundUrl } from "../utils/soundUrl.js";
 import "./PaymentModal.css";
 
 function resolveTier(amountRupees, tiers) {
@@ -85,7 +86,7 @@ export default function PaymentModal({ slug, tiers, soundTips = [], maxMessageLe
               <label className="pm-label">Amount (₹)</label>
               <input type="number" className="input" value={amount} min={1} onChange={(e) => setAmount(Number(e.target.value))} required />
             </div>
-            {soundTips.length > 0 && <div><label className="pm-label" htmlFor="pm-soundtip">Optional sound tip</label><select id="pm-soundtip" className="input" value={soundTipId} onChange={(e) => setSoundTipId(e.target.value)}><option value="">No sound tip</option>{soundTips.map((item) => <option key={item.id} value={item.id}>{item.name} · +₹{item.priceRupees}</option>)}</select>{selectedSound && <audio className="pm-audio-preview" controls preload="none" src={selectedSound.audioUrl} />}</div>}
+            {soundTips.length > 0 && <div><label className="pm-label" htmlFor="pm-soundtip">Optional sound tip</label><select id="pm-soundtip" className="input" value={soundTipId} onChange={(e) => setSoundTipId(e.target.value)}><option value="">No sound tip</option>{soundTips.map((item) => <option key={item.id} value={item.id}>{item.name} · +₹{item.priceRupees}</option>)}</select>{selectedSound && <audio className="pm-audio-preview" controls preload="none" src={resolveSoundUrl(selectedSound.audioUrl)} />}</div>}
             <div className="pm-tier-preview" style={{ background: `${previewTier.color}22`, color: previewTier.color, borderColor: `${previewTier.color}55` }}>
               <span>{previewTier.label} · total ₹{totalAmount}</span>
               <span>{previewTier.durationSeconds}s on screen</span>

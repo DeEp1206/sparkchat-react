@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { io } from "socket.io-client";
+import { resolveSoundUrl } from "../utils/soundUrl.js";
 
 const RT_EVENTS = {
   SUPERCHAT_NEW: "superchat:new",
@@ -49,7 +50,7 @@ export function useStreamSocket(streamId, { playSoundTips = false, onSoundPlayba
     socket.on(RT_EVENTS.SUPERCHAT_NEW, (sc) => {
       setSuperChats((prev) => [...prev, sc]);
       if (playSoundTips && sc.soundTipAudioUrl) {
-        const audio = new Audio(sc.soundTipAudioUrl);
+        const audio = new Audio(resolveSoundUrl(sc.soundTipAudioUrl));
         audio.play().catch((error) => {
           onSoundPlaybackError?.(error?.name === "NotAllowedError"
             ? "Browser blocked sound playback. Use Test sound on the streamer dashboard first."
