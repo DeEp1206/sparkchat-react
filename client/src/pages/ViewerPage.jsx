@@ -52,7 +52,7 @@ export default function ViewerPage() {
   // Only join the socket room once we know the real stream id — the
   // viewer page never has, and never needs, any control over theme,
   // colors, durations, or streamer settings; it only ever receives them.
-  const { themeId, status, superChats, expireLocally, connected } = useStreamSocket(streamId || "", { playSoundTips: true });
+  const { themeId, status, superChats, expireLocally, connected } = useStreamSocket(streamId || "");
 
   if (notFound) {
     return (
