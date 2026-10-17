@@ -27,7 +27,9 @@ export const createStreamSchema = z.object({
 export const tierSchema = z.object({
   id: z.string().min(1).max(40),
   label: z.string().min(1).max(30).regex(SAFE_TEXT),
-  min: z.number().int().min(1),
+  // A zero lower bound is useful as a tier range boundary even though
+  // actual Super Chat payments must still be at least ₹1.
+  min: z.number().int().min(0),
   max: z.number().int().min(1),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   durationSeconds: z.number().int().min(5).max(180),

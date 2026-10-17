@@ -70,7 +70,11 @@ export default function DashboardPage() {
     setSavingTiers(true);
     const { ok, data } = await api.patch(`/streams/${streamId}/tiers`, { tiers });
     setSavingTiers(false);
-    if (!ok) throw new Error(data?.error || "Could not save tiers");
+    if (!ok) {
+      const details = data?.details;
+      const firstDetail = details?.formErrors?.[0] || Object.values(details?.fieldErrors || {}).flat()[0];
+      throw new Error(firstDetail || data?.error || "Could not save tiers");
+    }
     setStream((s) => (s ? { ...s, tierConfig: tiers } : s));
   }
 
