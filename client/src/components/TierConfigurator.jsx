@@ -43,7 +43,7 @@ export default function TierConfigurator({ tiers, onSave, saving }) {
           </div>
           <input type="color" value={tier.color} onChange={(e) => update(i, "color", e.target.value)} className="tier-color" aria-label="Tier color" />
           <div className="tier-duration">
-            <input type="number" className="input tier-num" value={tier.durationSeconds} onChange={(e) => update(i, "durationSeconds", Number(e.target.value))} aria-label="Duration seconds" />
+            <input type="number" min={5} max={900} className="input tier-num" value={tier.durationSeconds} onChange={(e) => update(i, "durationSeconds", Number(e.target.value))} aria-label="Duration seconds" />
             <span>sec</span>
           </div>
           <select className="input tier-intensity" value={tier.animationIntensity} onChange={(e) => update(i, "animationIntensity", e.target.value)} aria-label="Animation intensity">
