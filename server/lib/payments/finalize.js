@@ -1,6 +1,7 @@
 import { db } from "../db.js";
 import { getPaymentProvider } from "./index.js";
 import { resolveTier, parseTierConfig } from "../tiers.js";
+import { findSuperSticker } from "../superStickers.js";
 import { emitSuperChatNew } from "../realtime/emit.js";
 
 /**
@@ -40,7 +41,8 @@ export async function finalizeVerifiedPayment(providerOrderId) {
   const tiers = parseTierConfig(payment.stream.tierConfig);
   const tier = resolveTier(payment.amountRupees, tiers);
   const now = new Date();
-  const durationSeconds = payment.superStickerId ? 40 : tier.durationSeconds;
+  const sticker = payment.superStickerId ? findSuperSticker(payment.superStickerId) : null;
+  const durationSeconds = sticker ? (sticker.animated ? 50 : 30) : tier.durationSeconds;
   const expiresAt = new Date(now.getTime() + durationSeconds * 1000);
 
   // Transaction: mark verified + create the SuperChat atomically, so a
