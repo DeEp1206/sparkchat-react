@@ -15,6 +15,7 @@ export default function ViewerPage() {
   const [soundTips, setSoundTips] = useState([]);
   const [superStickers, setSuperStickers] = useState([]);
   const [leaders, setLeaders] = useState([]);
+  const [showAllLeaders, setShowAllLeaders] = useState(false);
   const [leaderboardMonth, setLeaderboardMonth] = useState("");
   const [notFound, setNotFound] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -81,7 +82,14 @@ export default function ViewerPage() {
 
       <section className="viewer-leaderboard" aria-label="Monthly supporter leaderboard">
         <div className="leaderboard-heading"><h2>Supporter leaderboard</h2><span>{leaderboardMonth ? new Date(leaderboardMonth).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" }) : "This month"}</span></div>
-        {leaders.length ? <ol>{leaders.map((leader, index) => <li key={leader.viewerName}><span className="leaderboard-rank">{String(index + 1).padStart(2, "0")}</span><span className="leaderboard-name">{leader.viewerName}<small>{leader.tips} {leader.tips === 1 ? "tip" : "tips"}</small></span><strong>₹{leader.amountRupees.toLocaleString("en-IN")}</strong></li>)}</ol> : <p className="leaderboard-empty">Be the first supporter this month.</p>}
+        {leaders.length ? (
+          <>
+            <div className={showAllLeaders ? "leaderboard-list is-expanded" : "leaderboard-list"}>
+              <ol>{(showAllLeaders ? leaders : leaders.slice(0, 5)).map((leader, index) => <li key={leader.viewerName}><span className="leaderboard-rank">{String(index + 1).padStart(2, "0")}</span><span className="leaderboard-name">{leader.viewerName}<small>{leader.tips} {leader.tips === 1 ? "tip" : "tips"}</small></span><strong>₹{leader.amountRupees.toLocaleString("en-IN")}</strong></li>)}</ol>
+            </div>
+            {leaders.length > 5 && <button className="leaderboard-toggle" type="button" aria-expanded={showAllLeaders} onClick={() => setShowAllLeaders((expanded) => !expanded)}>{showAllLeaders ? "Show less" : `Show more (${leaders.length - 5})`}</button>}
+          </>
+        ) : <p className="leaderboard-empty">Be the first supporter this month.</p>}
       </section>
 
       <div className="viewer-cta-bar">

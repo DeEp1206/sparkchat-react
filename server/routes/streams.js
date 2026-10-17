@@ -86,7 +86,7 @@ router.get("/public/:slug/leaderboard/monthly", async (req, res) => {
     by: ["viewerName"],
     where: { streamId: { in: streams.map((item) => item.id) }, isDemo: false, createdAt: { gte: monthStart } },
     _sum: { amountRupees: true }, _count: { id: true },
-    orderBy: { _sum: { amountRupees: "desc" } }, take: 10,
+    orderBy: { _sum: { amountRupees: "desc" } },
   });
   res.json({ month: monthStart.toISOString(), leaders: leaders.map((entry) => ({ viewerName: entry.viewerName, amountRupees: entry._sum.amountRupees || 0, tips: entry._count.id })) });
 });

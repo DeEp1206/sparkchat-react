@@ -111,7 +111,12 @@
 .leaderboard-heading h2 { margin:0; font-size:15px; }
 .leaderboard-heading > span { color:rgba(255,255,255,.5); font-size:12px; }
 .viewer-leaderboard ol { list-style:none; margin:0; padding:0; }
+.leaderboard-list.is-expanded { max-height:320px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.28) transparent; }
+.leaderboard-list.is-expanded::-webkit-scrollbar { width:7px; }
+.leaderboard-list.is-expanded::-webkit-scrollbar-thumb { background:rgba(255,255,255,.28); border-radius:999px; }
 .viewer-leaderboard li { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid rgba(255,255,255,.08); }
+.leaderboard-toggle { display:block; margin:12px auto 0; padding:8px 14px; border:1px solid rgba(255,255,255,.16); border-radius:999px; background:rgba(255,255,255,.07); color:inherit; font:inherit; font-size:13px; cursor:pointer; }
+.leaderboard-toggle:hover { background:rgba(255,255,255,.13); }
 .leaderboard-rank { width:26px; color:rgba(255,255,255,.4); font-size:12px; }
 .leaderboard-name { display:flex; flex:1; flex-direction:column; gap:3px; font-size:14px; }
 .leaderboard-name small,.viewer-leaderboard li strong { color:rgba(255,255,255,.55); font-size:12px; }
