@@ -115,7 +115,8 @@
 .leaderboard-list.is-expanded::-webkit-scrollbar { width:7px; }
 .leaderboard-list.is-expanded::-webkit-scrollbar-thumb { background:rgba(255,255,255,.28); border-radius:999px; }
 .viewer-leaderboard li { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid rgba(255,255,255,.08); }
-.leaderboard-toggle { display:block; margin:12px auto 0; padding:8px 14px; border:1px solid rgba(255,255,255,.16); border-radius:999px; background:rgba(255,255,255,.07); color:inherit; font:inherit; font-size:13px; cursor:pointer; }
+.leaderboard-toggle { display:grid; place-items:center; width:36px; height:36px; margin:12px auto 0; padding:0; border:1px solid rgba(255,255,255,.2); border-radius:50%; background:rgba(255,255,255,.08); color:inherit; cursor:pointer; transition:background 150ms ease, transform 150ms ease; }
+.leaderboard-toggle svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .leaderboard-toggle:hover { background:rgba(255,255,255,.13); }
 .leaderboard-rank { width:26px; color:rgba(255,255,255,.4); font-size:12px; }
 .leaderboard-name { display:flex; flex:1; flex-direction:column; gap:3px; font-size:14px; }

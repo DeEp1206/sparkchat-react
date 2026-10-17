@@ -87,7 +87,7 @@ export default function ViewerPage() {
             <div className={showAllLeaders ? "leaderboard-list is-expanded" : "leaderboard-list"}>
               <ol>{(showAllLeaders ? leaders : leaders.slice(0, 5)).map((leader, index) => <li key={leader.viewerName}><span className="leaderboard-rank">{String(index + 1).padStart(2, "0")}</span><span className="leaderboard-name">{leader.viewerName}<small>{leader.tips} {leader.tips === 1 ? "tip" : "tips"}</small></span><strong>₹{leader.amountRupees.toLocaleString("en-IN")}</strong></li>)}</ol>
             </div>
-            {leaders.length > 5 && <button className="leaderboard-toggle" type="button" aria-expanded={showAllLeaders} onClick={() => setShowAllLeaders((expanded) => !expanded)}>{showAllLeaders ? "Show less" : `Show more (${leaders.length - 5})`}</button>}
+            {leaders.length > 5 && <button className="leaderboard-toggle" type="button" aria-label={showAllLeaders ? "Show fewer supporters" : "Show more supporters"} title={showAllLeaders ? "Show fewer supporters" : "Show more supporters"} aria-expanded={showAllLeaders} onClick={() => setShowAllLeaders((expanded) => !expanded)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d={showAllLeaders ? "m5 12 5-5 5 5" : "m5 8 5 5 5-5"} /></svg></button>}
           </>
         ) : <p className="leaderboard-empty">Be the first supporter this month.</p>}
       </section>
