@@ -139,7 +139,9 @@ export default function PaymentModal({ slug, tiers, soundTips = [], superSticker
             )}
 
             <div className="pm-order-summary">
-              {mode === "sticker" && selectedSticker ? <span className="pm-summary-sticker">{selectedSticker.emoji} {selectedSticker.name}</span> : <span>{previewTier.label} · {previewTier.durationSeconds}s on screen</span>}
+              {mode === "sticker"
+                ? <span className="pm-summary-sticker">{selectedSticker ? `${selectedSticker.emoji} ${selectedSticker.name} · ${selectedSticker.animated ? 50 : 30}s on screen` : "Choose a sticker · Classic 30s / Animated 50s"}</span>
+                : <span>{previewTier.label} · {previewTier.durationSeconds}s on screen</span>}
               <strong>₹{totalAmount || "—"}</strong>
             </div>
             {error && <p className="pm-error">{error}</p>}
