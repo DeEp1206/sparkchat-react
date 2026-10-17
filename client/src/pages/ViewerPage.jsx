@@ -3,7 +3,6 @@ import { useParams } from "react-router-dom";
 import { api } from "../api.js";
 import { useStreamSocket } from "../hooks/useStreamSocket.js";
 import { getTheme } from "../themeEngine/themes.js";
-import SuperChatCard from "../components/SuperChatCard.jsx";
 import PaymentModal from "../components/PaymentModal.jsx";
 import "./ViewerPage.css";
 
@@ -54,7 +53,7 @@ export default function ViewerPage() {
   // Only join the socket room once we know the real stream id — the
   // viewer page never has, and never needs, any control over theme,
   // colors, durations, or streamer settings; it only ever receives them.
-  const { themeId, status, superChats, expireLocally, connected } = useStreamSocket(streamId || "");
+  const { themeId, status, connected } = useStreamSocket(streamId || "");
 
   if (notFound) {
     return (
@@ -79,12 +78,6 @@ export default function ViewerPage() {
           </p>
         </div>
       </header>
-
-      <section className="viewer-feed">
-        {superChats.map((sc) => (
-          <SuperChatCard key={sc.id} superChat={sc} themeId={themeId || "neon"} onExpire={expireLocally} />
-        ))}
-      </section>
 
       <section className="viewer-leaderboard" aria-label="Monthly supporter leaderboard">
         <div className="leaderboard-heading"><h2>Supporter leaderboard</h2><span>{leaderboardMonth ? new Date(leaderboardMonth).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" }) : "This month"}</span></div>
