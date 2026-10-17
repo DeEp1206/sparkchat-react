@@ -15,16 +15,17 @@
   padding: 12px;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 1024px) {
   .tier-row {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: 1.15fr 2.5fr 0.65fr 1fr 1fr 60px;
   }
+
 }
 
 .tier-label {
   grid-column: span 2;
 }
-@media (min-width: 640px) {
+@media (min-width: 1024px) {
   .tier-label {
     grid-column: span 1;
   }
@@ -36,6 +37,22 @@
   gap: 4px;
   font-size: 14px;
   color: rgba(255, 255, 255, 0.6);
+  grid-column: 1 / -1;
+}
+
+.tier-range .tier-num {
+  flex: 0 0 96px;
+  width: 96px;
+  min-width: 96px;
+  padding-left: 8px;
+  padding-right: 8px;
+  color: #fff;
+}
+
+@media (min-width: 1024px) {
+  .tier-range {
+    grid-column: auto;
+  }
 }
 
 .tier-num {
