@@ -30,6 +30,14 @@ router.post("/", requireAuth, rateLimitMiddleware("create-stream", { max: 20 }),
   const parsed = createStreamSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
 
+  // Sound tips belong to the streamer, so new streams inherit the pack
+  // configured on their most recently-created stream with saved sounds.
+  const previousSoundPack = await db.stream.findFirst({
+    where: { streamerId: req.streamer.id, soundTips: { not: "[]" } },
+    orderBy: { createdAt: "desc" },
+    select: { soundTips: true },
+  });
+
   const stream = await db.stream.create({
     data: {
       title: parsed.data.title,
@@ -38,6 +46,7 @@ router.post("/", requireAuth, rateLimitMiddleware("create-stream", { max: 20 }),
       activeThemeId: DEFAULT_THEME_ID,
       tierConfig: serializeTierConfig(DEFAULT_TIERS),
       settings: JSON.stringify({ soundEnabled: true, animationIntensity: "medium", maxMessageLength: 200 }),
+      soundTips: previousSoundPack?.soundTips || "[]",
     },
   });
   res.json({ stream });
@@ -90,7 +99,10 @@ router.patch("/:streamId/sound-tips", requireAuth, async (req, res) => {
   if (!stream) return res.status(404).json({ error: "Not found" });
   const parsed = soundTipsSchema.safeParse(req.body?.soundTips);
   if (!parsed.success) return res.status(400).json({ error: "Invalid sound tip configuration", details: parsed.error.flatten() });
-  await db.stream.update({ where: { id: stream.id }, data: { soundTips: JSON.stringify(parsed.data) } });
+  await db.stream.updateMany({
+    where: { streamerId: req.streamer.id },
+    data: { soundTips: JSON.stringify(parsed.data) },
+  });
   res.json({ ok: true, soundTips: parsed.data });
 });
 

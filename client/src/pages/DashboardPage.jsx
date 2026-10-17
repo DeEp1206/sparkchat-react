@@ -195,7 +195,7 @@ function SoundTipsForm({ streamId, initial = [], onSaved, onTestSoundTip }) {
   }
 
   return <section className="settings-form card">
-    <div><h2 className="settings-title">Sound tip pack</h2><p className="settings-help">Add a name, public HTTPS audio URL or a local /sounds/file.mp3 path, and extra price.</p></div>
+    <div><h2 className="settings-title">Sound tip pack</h2><p className="settings-help">Add a name, public HTTPS audio URL or a local /sounds/file.mp3 path, and extra price. This pack is shared across your streams.</p></div>
     {items.map((item) => <div className="soundtip-row" key={item.id}><div><strong>{item.name}</strong><span>₹{item.priceRupees} add-on</span></div><audio controls preload="none" src={resolveSoundUrl(item.audioUrl)} /><button type="button" className="btn" onClick={() => onTestSoundTip(item)}>Test sound</button><button type="button" className="btn btn-danger" disabled={saving} onClick={() => save(items.filter((sound) => sound.id !== item.id))}>Remove</button></div>)}
     <form className="soundtip-add" onSubmit={add}>
       <input className="input" placeholder="Sound name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} required />

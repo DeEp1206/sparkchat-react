@@ -105,25 +105,39 @@
 
 .pm-sandbox-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.pm-btn-success {
+.pm-sandbox-buttons .pm-btn-success,
+.pm-sandbox-buttons .pm-btn-fail {
   flex: 1;
-  background: #16a34a;
-  color: white;
+  min-width: 140px;
+  min-height: 48px;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  color: #101014;
+  border: 2px solid rgba(255, 255, 255, 0.8);
 }
-.pm-btn-success:hover {
-  background: #22c55e;
+.pm-sandbox-buttons .pm-btn-success {
+  background: #86efac;
 }
-
-.pm-btn-fail {
-  flex: 1;
-  background: rgba(220, 38, 38, 0.8);
-  color: white;
+.pm-sandbox-buttons .pm-btn-success:hover {
+  background: #4ade80;
 }
-.pm-btn-fail:hover {
-  background: #dc2626;
+.pm-sandbox-buttons .pm-btn-fail {
+  background: #fca5a5;
+}
+.pm-sandbox-buttons .pm-btn-fail:hover {
+  background: #f87171;
+}
+.pm-sandbox-buttons .pm-btn-success:focus-visible,
+.pm-sandbox-buttons .pm-btn-fail:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
 }
 
 .pm-cancel {
