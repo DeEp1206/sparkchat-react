@@ -74,13 +74,17 @@ router.get("/public/:slug/tiers", async (req, res) => {
 });
 
 router.get("/public/:slug/leaderboard/monthly", async (req, res) => {
-  const stream = await db.stream.findUnique({ where: { slug: req.params.slug }, select: { id: true } });
+  const stream = await db.stream.findUnique({ where: { slug: req.params.slug }, select: { streamerId: true } });
   if (!stream) return res.status(404).json({ error: "Stream not found" });
+  const streams = await db.stream.findMany({
+    where: { streamerId: stream.streamerId },
+    select: { id: true },
+  });
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const leaders = await db.superChat.groupBy({
     by: ["viewerName"],
-    where: { streamId: stream.id, isDemo: false, createdAt: { gte: monthStart } },
+    where: { streamId: { in: streams.map((item) => item.id) }, isDemo: false, createdAt: { gte: monthStart } },
     _sum: { amountRupees: true }, _count: { id: true },
     orderBy: { _sum: { amountRupees: "desc" } }, take: 10,
   });
