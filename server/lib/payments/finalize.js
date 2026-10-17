@@ -40,7 +40,8 @@ export async function finalizeVerifiedPayment(providerOrderId) {
   const tiers = parseTierConfig(payment.stream.tierConfig);
   const tier = resolveTier(payment.amountRupees, tiers);
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + tier.durationSeconds * 1000);
+  const durationSeconds = payment.superStickerId ? 40 : tier.durationSeconds;
+  const expiresAt = new Date(now.getTime() + durationSeconds * 1000);
 
   // Transaction: mark verified + create the SuperChat atomically, so a
   // crash between the two steps can never leave a "verified but no
@@ -57,7 +58,7 @@ export async function finalizeVerifiedPayment(providerOrderId) {
         tierId: tier.id,
         tierLabel: tier.label,
         tierColor: tier.color,
-        durationSeconds: tier.durationSeconds,
+        durationSeconds,
         animationIntensity: tier.animationIntensity,
         soundTipName: payment.soundTipName,
         soundTipAudioUrl: payment.soundTipAudioUrl,
