@@ -7,6 +7,7 @@ import { serializeTierConfig, parseTierConfig, DEFAULT_TIERS } from "../lib/tier
 import { DEFAULT_THEME_ID, THEME_MAP } from "../lib/themeEngine/themes.js";
 import { emitThemeChanged, emitTiersUpdated, emitSettingsUpdated, emitStreamEnded } from "../lib/realtime/emit.js";
 import { rateLimitMiddleware } from "../lib/rateLimit.js";
+import { SUPER_STICKERS } from "../lib/superStickers.js";
 
 const router = Router();
 
@@ -69,7 +70,7 @@ router.get("/public/:slug/tiers", async (req, res) => {
     select: { tierConfig: true, settings: true, soundTips: true, status: true },
   });
   if (!stream) return res.status(404).json({ error: "Stream not found" });
-  res.json({ tiers: parseTierConfig(stream.tierConfig), settings: JSON.parse(stream.settings), soundTips: JSON.parse(stream.soundTips || "[]"), status: stream.status });
+  res.json({ tiers: parseTierConfig(stream.tierConfig), settings: JSON.parse(stream.settings), soundTips: JSON.parse(stream.soundTips || "[]"), superStickers: SUPER_STICKERS, status: stream.status });
 });
 
 router.get("/public/:slug/leaderboard/monthly", async (req, res) => {

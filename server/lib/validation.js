@@ -70,6 +70,7 @@ export const superChatPreviewSchema = z.object({
 export const createPaymentSchema = superChatPreviewSchema.extend({
   slug: z.string().min(1).max(80),
   soundTipId: z.string().max(40).nullable().optional(),
+  superStickerId: z.string().max(40).nullable().optional(),
 });
 
 function isAllowedSoundUrl(value) {

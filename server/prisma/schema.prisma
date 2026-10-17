@@ -81,6 +81,9 @@ model Payment {
   soundTipId      String?
   soundTipName    String?
   soundTipAudioUrl String?
+  superStickerId String?
+  superStickerName String?
+  superStickerEmoji String?
   isDemo          Boolean   @default(false)
   createdAt       DateTime  @default(now())
   verifiedAt      DateTime?
@@ -115,6 +118,8 @@ model SuperChat {
   animationIntensity String @default("medium") // "low" | "medium" | "high" — snapshot of the tier's configured intensity
   soundTipName String?
   soundTipAudioUrl String?
+  superStickerName String?
+  superStickerEmoji String?
 
   isDemo    Boolean  @default(false)
   isDeleted Boolean  @default(false) // moderation soft-delete

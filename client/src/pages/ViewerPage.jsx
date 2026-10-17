@@ -14,6 +14,7 @@ export default function ViewerPage() {
   const [tiers, setTiers] = useState([]);
   const [maxMessageLength, setMaxMessageLength] = useState(200);
   const [soundTips, setSoundTips] = useState([]);
+  const [superStickers, setSuperStickers] = useState([]);
   const [leaders, setLeaders] = useState([]);
   const [leaderboardMonth, setLeaderboardMonth] = useState("");
   const [notFound, setNotFound] = useState(false);
@@ -34,6 +35,7 @@ export default function ViewerPage() {
         setTiers(tierRes.data.tiers);
         setMaxMessageLength(tierRes.data.settings.maxMessageLength);
         setSoundTips(tierRes.data.soundTips || []);
+        setSuperStickers(tierRes.data.superStickers || []);
       }
       const leaderboardRes = await api.get(`/streams/public/${slug}/leaderboard/monthly`);
       if (leaderboardRes.ok) { setLeaders(leaderboardRes.data.leaders); setLeaderboardMonth(leaderboardRes.data.month); }
@@ -67,7 +69,8 @@ export default function ViewerPage() {
   return (
     <main className="viewer-page" style={{ background: theme.palette.bg, fontFamily: theme.bodyFont, color: theme.palette.text }}>
       <header className="viewer-header">
-        <div>
+        <div className="viewer-creator">
+          <div className="viewer-avatar" aria-hidden="true">{(title.trim()[0] || "S").toUpperCase()}</div>
           <h1 className="viewer-title" style={{ fontFamily: theme.displayFont }}>
             {title || "SparkChat"}
           </h1>
@@ -95,7 +98,7 @@ export default function ViewerPage() {
       </div>
 
       {modalOpen && streamId && (
-        <PaymentModal slug={slug} tiers={tiers} soundTips={soundTips} maxMessageLength={maxMessageLength} onClose={() => setModalOpen(false)} />
+        <PaymentModal slug={slug} tiers={tiers} soundTips={soundTips} superStickers={superStickers} maxMessageLength={maxMessageLength} onClose={() => setModalOpen(false)} />
       )}
     </main>
   );

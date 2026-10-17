@@ -107,6 +107,13 @@ export default function SuperChatCard({ superChat, themeId, onExpire }) {
         </div>
       </div>
 
+      {superChat.superStickerEmoji && (
+        <div className="sc-super-sticker" aria-label={`Super Sticker: ${superChat.superStickerName || "Sticker"}`}>
+          <span className="sc-super-sticker-emoji" aria-hidden="true">{superChat.superStickerEmoji}</span>
+          <span className="sc-super-sticker-name">{superChat.superStickerName || "Super Sticker"}</span>
+        </div>
+      )}
+
       {superChat.message && (
         <p className="sc-message" style={{ color: theme.palette.text }}>
           {superChat.message}

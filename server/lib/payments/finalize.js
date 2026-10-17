@@ -61,6 +61,8 @@ export async function finalizeVerifiedPayment(providerOrderId) {
         animationIntensity: tier.animationIntensity,
         soundTipName: payment.soundTipName,
         soundTipAudioUrl: payment.soundTipAudioUrl,
+        superStickerName: payment.superStickerName,
+        superStickerEmoji: payment.superStickerEmoji,
         isDemo: payment.isDemo,
         createdAt: now,
         expiresAt,

@@ -1,15 +1,19 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { api } from "../api.js";
 import { resolveSoundUrl } from "../utils/soundUrl.js";
 import "./PaymentModal.css";
 
-function resolveTier(amountRupees, tiers) {
+function resolveTier(amountRupees, tiers = []) {
   const sorted = [...tiers].sort((a, b) => a.min - b.min);
-  const match = sorted.find((t) => amountRupees >= t.min && amountRupees <= t.max);
-  return match || sorted[sorted.length - 1];
+  return sorted.find((tier) => amountRupees >= tier.min && amountRupees <= tier.max) || sorted[sorted.length - 1] || {
+    label: "Supporter", color: "#8b8ffa", durationSeconds: 10,
+  };
 }
 
-export default function PaymentModal({ slug, tiers, soundTips = [], maxMessageLength, onClose }) {
+export default function PaymentModal({ slug, tiers, soundTips = [], superStickers = [], maxMessageLength, onClose }) {
+  const [mode, setMode] = useState("superchat");
+  const [stickerCategory, setStickerCategory] = useState("classic");
+  const [selectedStickerId, setSelectedStickerId] = useState("");
   const [viewerName, setViewerName] = useState("");
   const [message, setMessage] = useState("");
   const [amount, setAmount] = useState(100);
@@ -18,21 +22,38 @@ export default function PaymentModal({ slug, tiers, soundTips = [], maxMessageLe
   const [error, setError] = useState(null);
   const [providerOrderId, setProviderOrderId] = useState(null);
   const [clientPayload, setClientPayload] = useState(null);
+  const [orderMode, setOrderMode] = useState("superchat");
 
   const selectedSound = soundTips.find((item) => item.id === soundTipId);
-  const totalAmount = Number(amount || 0) + (selectedSound?.priceRupees || 0);
-  const previewTier = resolveTier(totalAmount, tiers);
+  const selectedSticker = superStickers.find((item) => item.id === selectedStickerId);
+  const totalAmount = mode === "sticker"
+    ? (selectedSticker?.priceRupees || 0)
+    : Number(amount || 0) + (selectedSound?.priceRupees || 0);
+  const previewTier = resolveTier(totalAmount || 1, tiers);
+  const visibleStickers = useMemo(
+    () => superStickers.filter((sticker) => (sticker.animated ? "animated" : "classic") === stickerCategory),
+    [superStickers, stickerCategory],
+  );
 
   async function submitOrder(e) {
     e.preventDefault();
     setError(null);
 
-    if (!viewerName.trim()) return setError("Enter a name to appear on your Super Chat.");
-    if (amount < 1) return setError("Enter a valid amount.");
-    if (message.length > maxMessageLength) return setError(`Message must be under ${maxMessageLength} characters.`);
+    if (!viewerName.trim()) return setError("Enter a name to appear with your support.");
+    if (mode === "sticker" && !selectedSticker) return setError("Choose a Super Sticker first.");
+    if (mode === "superchat" && amount < 1) return setError("Enter a valid amount.");
+    if (message.length > maxMessageLength) return setError(`Message must be under ${maxMessageLength}-character limit.`);
 
+    setOrderMode(mode);
     setStage("verifying");
-    const { ok, data } = await api.post("/payments/create", { slug, viewerName, message, amountRupees: amount, soundTipId: soundTipId || null });
+    const { ok, data } = await api.post("/payments/create", {
+      slug,
+      viewerName,
+      message,
+      amountRupees: mode === "sticker" ? selectedSticker.priceRupees : amount,
+      soundTipId: mode === "superchat" ? (soundTipId || null) : null,
+      superStickerId: mode === "sticker" ? selectedSticker.id : null,
+    });
     if (!ok) {
       setError(data?.error || "Could not start payment. Please try again.");
       setStage("form");
@@ -65,97 +86,80 @@ export default function PaymentModal({ slug, tiers, soundTips = [], maxMessageLe
         {stage === "form" && (
           <form onSubmit={submitOrder} className="pm-form">
             <div className="pm-header">
-              <h3 className="pm-title">Send a Super Chat</h3>
-              <button type="button" onClick={onClose} className="pm-close" aria-label="Close">
-                ✕
+              <h3 className="pm-title">Support the streamer</h3>
+              <button type="button" onClick={onClose} className="pm-close" aria-label="Close">✕</button>
+            </div>
+
+            <div className="pm-mode-tabs" role="tablist" aria-label="Choose support type">
+              <button type="button" role="tab" aria-selected={mode === "superchat"} className={mode === "superchat" ? "pm-mode-tab active" : "pm-mode-tab"} onClick={() => { setMode("superchat"); setError(null); }}>
+                ♥ <span>Super Chat</span>
+              </button>
+              <button type="button" role="tab" aria-selected={mode === "sticker"} className={mode === "sticker" ? "pm-mode-tab active" : "pm-mode-tab"} onClick={() => { setMode("sticker"); setError(null); }}>
+                ✨ <span>Super Sticker</span>
               </button>
             </div>
-            <input className="input" placeholder="Your name" value={viewerName} onChange={(e) => setViewerName(e.target.value)} maxLength={40} required />
-            <textarea
-              className="input pm-textarea"
-              placeholder="Message (optional)"
-              rows={3}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              maxLength={maxMessageLength}
-            />
-            <p className="pm-charcount">
-              {message.length}/{maxMessageLength}
-            </p>
-            <div>
-              <label className="pm-label">Amount (₹)</label>
-              <input type="number" className="input" value={amount} min={1} onChange={(e) => setAmount(Number(e.target.value))} required />
-            </div>
-            {soundTips.length > 0 && <div><label className="pm-label" htmlFor="pm-soundtip">Optional sound tip</label><select id="pm-soundtip" className="input" value={soundTipId} onChange={(e) => setSoundTipId(e.target.value)}><option value="">No sound tip</option>{soundTips.map((item) => <option key={item.id} value={item.id}>{item.name} · +₹{item.priceRupees}</option>)}</select>{selectedSound && <audio className="pm-audio-preview" controls preload="none" src={resolveSoundUrl(selectedSound.audioUrl)} />}</div>}
-            <div className="pm-tier-preview" style={{ background: `${previewTier.color}22`, color: previewTier.color, borderColor: `${previewTier.color}55` }}>
-              <span>{previewTier.label} · total ₹{totalAmount}</span>
-              <span>{previewTier.durationSeconds}s on screen</span>
+
+            {mode === "sticker" && (
+              <section className="pm-stickers" aria-label="Choose a Super Sticker">
+                <div className="pm-sticker-categories" role="tablist" aria-label="Sticker style">
+                  <button type="button" role="tab" aria-selected={stickerCategory === "classic"} className={stickerCategory === "classic" ? "active" : ""} onClick={() => setStickerCategory("classic")}>Classic <small>static</small></button>
+                  <button type="button" role="tab" aria-selected={stickerCategory === "animated"} className={stickerCategory === "animated" ? "active" : ""} onClick={() => setStickerCategory("animated")}>Animated <small>animated</small></button>
+                </div>
+                <div className="pm-sticker-grid">
+                  {visibleStickers.map((sticker) => (
+                    <button key={sticker.id} type="button" aria-pressed={selectedStickerId === sticker.id} className={`pm-sticker ${sticker.animated ? "animated" : ""} ${selectedStickerId === sticker.id ? "selected" : ""}`} onClick={() => { setSelectedStickerId(sticker.id); setError(null); }} title={`${sticker.name} · ₹${sticker.priceRupees}`}>
+                      <span className="pm-sticker-emoji" aria-hidden="true">{sticker.emoji}</span>
+                      <span className="pm-sticker-name">{sticker.name}</span>
+                      <strong>₹{sticker.priceRupees}</strong>
+                    </button>
+                  ))}
+                  {!visibleStickers.length && <p className="pm-sticker-empty">Stickers are loading…</p>}
+                </div>
+              </section>
+            )}
+
+            <label className="pm-field">
+              <span>Your name</span>
+              <input className="input" placeholder="Name shown with your support" value={viewerName} onChange={(e) => setViewerName(e.target.value)} maxLength={40} required />
+            </label>
+            <label className="pm-field">
+              <span>Message <small>(optional)</small></span>
+              <textarea className="input pm-textarea" placeholder="Write a message…" rows={2} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={maxMessageLength} />
+            </label>
+            {mode === "superchat" && (
+              <>
+                <label className="pm-field">
+                  <span>Amount (₹)</span>
+                  <input type="number" className="input" value={amount} min={1} max={100000} onChange={(e) => setAmount(Number(e.target.value))} required />
+                </label>
+                {soundTips.length > 0 && <label className="pm-field"><span>Optional sound tip</span><select className="input" value={soundTipId} onChange={(e) => setSoundTipId(e.target.value)}><option value="">No sound tip</option>{soundTips.map((item) => <option key={item.id} value={item.id}>{item.name} · +₹{item.priceRupees}</option>)}</select>{selectedSound && <audio className="pm-audio-preview" controls preload="none" src={resolveSoundUrl(selectedSound.audioUrl)} />}</label>}
+              </>
+            )}
+
+            <div className="pm-order-summary">
+              {mode === "sticker" && selectedSticker ? <span className="pm-summary-sticker">{selectedSticker.emoji} {selectedSticker.name}</span> : <span>{previewTier.label} · {previewTier.durationSeconds}s on screen</span>}
+              <strong>₹{totalAmount || "—"}</strong>
             </div>
             {error && <p className="pm-error">{error}</p>}
-            <button type="submit" className="btn btn-primary pm-submit">
-              Continue to payment
+            <button type="submit" className="btn btn-primary pm-submit" disabled={mode === "sticker" && !selectedSticker}>
+              Continue · {totalAmount ? `₹${totalAmount}` : "Choose a sticker"}
             </button>
           </form>
         )}
 
-        {stage === "verifying" && (
-          <div className="pm-center">
-            <p>Verifying payment…</p>
-          </div>
-        )}
+        {stage === "verifying" && <div className="pm-center"><p>Verifying payment…</p></div>}
 
         {stage === "awaiting_payment" && (
           <div className="pm-center">
             <h3 className="pm-title">Complete your payment</h3>
-            {isMock ? (
-              <>
-                <p className="pm-sandbox-note">Sandbox mode — no real money moves. Simulate the UPI gateway's response below.</p>
-                <div className="pm-sandbox-buttons">
-                  <button onClick={() => mockOutcome("pay")} className="btn pm-btn-success">
-                    Simulate success
-                  </button>
-                  <button onClick={() => mockOutcome("fail")} className="btn pm-btn-fail">
-                    Simulate failure
-                  </button>
-                </div>
-              </>
-            ) : (
-              <p className="pm-sandbox-note">
-                A UPI payment window should have opened. If it didn't, check your popup blocker. Don't close this page until
-                payment completes.
-              </p>
-            )}
-            <button onClick={onClose} className="pm-cancel">
-              Cancel and close
-            </button>
+            {isMock ? <><p className="pm-sandbox-note">Sandbox mode — no real money moves. Simulate the payment result below.</p><div className="pm-sandbox-buttons"><button onClick={() => mockOutcome("pay")} className="btn pm-btn-success">Simulate success</button><button onClick={() => mockOutcome("fail")} className="btn pm-btn-fail">Simulate failure</button></div></> : <p className="pm-sandbox-note">A UPI payment window should have opened. If it didn’t, check your popup blocker. Don’t close this page until payment completes.</p>}
+            <button onClick={onClose} className="pm-cancel">Cancel and close</button>
           </div>
         )}
 
-        {stage === "success" && (
-          <div className="pm-center">
-            <p className="pm-emoji">🎉</p>
-            <p className="pm-success-text">Your Super Chat is live!</p>
-            <button onClick={onClose} className="pm-close-link">
-              Close
-            </button>
-          </div>
-        )}
+        {stage === "success" && <div className="pm-center"><p className="pm-emoji">{orderMode === "sticker" ? selectedSticker?.emoji || "✨" : "🎉"}</p><p className="pm-success-text">{orderMode === "sticker" ? "Your Super Sticker is live!" : "Your Super Chat is live!"}</p><button onClick={onClose} className="pm-close-link">Close</button></div>}
 
-        {stage === "failed" && (
-          <div className="pm-center">
-            <p className="pm-fail-text">Payment failed or could not be verified.</p>
-            {error && <p className="pm-fail-detail">{error}</p>}
-            <button
-              onClick={() => {
-                setStage("form");
-                setError(null);
-              }}
-              className="pm-close-link"
-            >
-              Try again
-            </button>
-          </div>
-        )}
+        {stage === "failed" && <div className="pm-center"><p className="pm-fail-text">Payment failed or could not be verified.</p>{error && <p className="pm-fail-detail">{error}</p>}<button onClick={() => { setStage("form"); setError(null); }} className="pm-close-link">Try again</button></div>}
       </div>
     </div>
   );

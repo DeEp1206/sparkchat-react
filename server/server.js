@@ -101,6 +101,8 @@ io.on("connection", (socket) => {
           animationIntensity: sc.animationIntensity,
           soundTipName: sc.soundTipName || null,
           soundTipAudioUrl: sc.soundTipAudioUrl || null,
+          superStickerName: sc.superStickerName || null,
+          superStickerEmoji: sc.superStickerEmoji || null,
           isDemo: sc.isDemo,
           createdAt: sc.createdAt.toISOString(),
           expiresAt: sc.expiresAt.toISOString(),

@@ -7,6 +7,7 @@ import { setMockOrderStatus, signMockWebhook } from "../lib/payments/mockProvide
 import { finalizeVerifiedPayment } from "../lib/payments/finalize.js";
 import { resolveTier, parseTierConfig } from "../lib/tiers.js";
 import { rateLimitMiddleware } from "../lib/rateLimit.js";
+import { findSuperSticker } from "../lib/superStickers.js";
 
 const router = Router();
 
@@ -14,7 +15,7 @@ const router = Router();
 router.post("/create", rateLimitMiddleware("payment-create", { max: 15 }), async (req, res) => {
   const parsed = createPaymentSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
-  const { slug, soundTipId, ...preview } = parsed.data;
+  const { slug, soundTipId, superStickerId, ...preview } = parsed.data;
 
   const stream = await db.stream.findUnique({ where: { slug } });
   if (!stream) return res.status(404).json({ error: "Stream not found" });
@@ -31,7 +32,10 @@ router.post("/create", rateLimitMiddleware("payment-create", { max: 15 }), async
   const soundTips = JSON.parse(stream.soundTips || "[]");
   const soundTip = soundTipId ? soundTips.find((item) => item.id === soundTipId) : null;
   if (soundTipId && !soundTip) return res.status(400).json({ error: "That sound tip is no longer available. Refresh and try again." });
-  const totalAmount = preview.amountRupees + (soundTip?.priceRupees || 0);
+  const superSticker = superStickerId ? findSuperSticker(superStickerId) : null;
+  if (superStickerId && !superSticker) return res.status(400).json({ error: "That Super Sticker is no longer available. Refresh and try again." });
+  if (superSticker && soundTip) return res.status(400).json({ error: "A Super Sticker and a sound tip cannot be combined in the same order." });
+  const totalAmount = superSticker ? superSticker.priceRupees : preview.amountRupees + (soundTip?.priceRupees || 0);
   if (totalAmount > 100000) return res.status(400).json({ error: "Total payment cannot exceed ₹100,000." });
   const tier = resolveTier(totalAmount, tiers);
   const idempotencyKey = crypto.randomUUID();
@@ -57,6 +61,9 @@ router.post("/create", rateLimitMiddleware("payment-create", { max: 15 }), async
       soundTipId: soundTip?.id || null,
       soundTipName: soundTip?.name || null,
       soundTipAudioUrl: soundTip?.audioUrl || null,
+      superStickerId: superSticker?.id || null,
+      superStickerName: superSticker?.name || null,
+      superStickerEmoji: superSticker?.emoji || null,
       status: "CREATED",
     },
   });
