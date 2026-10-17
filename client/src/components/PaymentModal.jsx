@@ -49,7 +49,7 @@ export default function PaymentModal({ slug, tiers, soundTips = [], superSticker
     const { ok, data } = await api.post("/payments/create", {
       slug,
       viewerName,
-      message,
+      message: mode === "sticker" ? "" : message,
       amountRupees: mode === "sticker" ? selectedSticker.priceRupees : amount,
       soundTipId: mode === "superchat" ? (soundTipId || null) : null,
       superStickerId: mode === "sticker" ? selectedSticker.id : null,
@@ -122,10 +122,12 @@ export default function PaymentModal({ slug, tiers, soundTips = [], superSticker
               <span>Your name</span>
               <input className="input" placeholder="Name shown with your support" value={viewerName} onChange={(e) => setViewerName(e.target.value)} maxLength={40} required />
             </label>
-            <label className="pm-field">
-              <span>Message <small>(optional)</small></span>
-              <textarea className="input pm-textarea" placeholder="Write a message…" rows={2} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={maxMessageLength} />
-            </label>
+            {mode === "superchat" && (
+              <label className="pm-field">
+                <span>Message <small>(optional)</small></span>
+                <textarea className="input pm-textarea" placeholder="Write a message…" rows={2} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={maxMessageLength} />
+              </label>
+            )}
             {mode === "superchat" && (
               <>
                 <label className="pm-field">
