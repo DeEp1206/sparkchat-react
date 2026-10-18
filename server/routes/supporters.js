@@ -49,6 +49,65 @@ router.get("/me", (req, res) => {
   res.json({ supporter: publicSupporter(req.supporter) });
 });
 
+// Public creator directory for the signed-in supporter home. Each creator's
+// monthly leaderboard combines support across all of that creator's streams.
+router.get("/creators", async (req, res) => {
+  if (!req.supporter) return res.status(401).json({ error: "Not signed in" });
+
+  const creators = await db.streamer.findMany({
+    where: { streams: { some: {} } },
+    select: {
+      id: true,
+      displayName: true,
+      instagramHandle: true,
+      youtubeUrl: true,
+      discordUrl: true,
+      streams: { select: { id: true, slug: true, title: true, status: true, createdAt: true }, orderBy: { createdAt: "desc" } },
+    },
+    orderBy: { displayName: "asc" },
+  });
+
+  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
+  const result = await Promise.all(creators.map(async (creator) => {
+    const streamIds = creator.streams.map((stream) => stream.id);
+    const entries = await db.superChat.groupBy({
+      by: ["supporterId", "viewerName"],
+      where: { streamId: { in: streamIds }, isDemo: false, createdAt: { gte: monthStart } },
+      _sum: { amountRupees: true },
+      _count: { id: true },
+    });
+    const supporterIds = [...new Set(entries.map((entry) => entry.supporterId).filter(Boolean))];
+    const supporters = supporterIds.length
+      ? await db.supporter.findMany({ where: { id: { in: supporterIds } }, select: { id: true, displayName: true, uniqueId: true } })
+      : [];
+    const supporterById = new Map(supporters.map((supporter) => [supporter.id, supporter]));
+    const combined = new Map();
+    for (const entry of entries) {
+      const key = entry.supporterId || `guest:${entry.viewerName.toLowerCase()}`;
+      const current = combined.get(key) || {
+        viewerName: supporterById.get(entry.supporterId)?.displayName || entry.viewerName,
+        uniqueId: supporterById.get(entry.supporterId)?.uniqueId || null,
+        amountRupees: 0,
+        tips: 0,
+      };
+      current.amountRupees += entry._sum.amountRupees || 0;
+      current.tips += entry._count.id;
+      combined.set(key, current);
+    }
+    const leaders = [...combined.values()].sort((a, b) => b.amountRupees - a.amountRupees || a.viewerName.localeCompare(b.viewerName));
+    return {
+      id: creator.id,
+      displayName: creator.displayName,
+      socialLinks: { instagramHandle: creator.instagramHandle, youtubeUrl: creator.youtubeUrl, discordUrl: creator.discordUrl },
+      streams: creator.streams,
+      month: monthStart.toISOString(),
+      leaders,
+    };
+  }));
+
+  res.json({ creators: result });
+});
+
 router.delete("/session", (_req, res) => {
   res.clearCookie(SUPPORTER_SESSION_COOKIE, { path: "/" });
   res.json({ ok: true });
