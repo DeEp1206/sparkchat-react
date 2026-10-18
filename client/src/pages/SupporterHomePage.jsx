@@ -68,16 +68,19 @@ export default function SupporterHomePage() {
         {profileMessage && <small className="supporter-profile-message" role="status">{profileMessage}</small>}
       </form>}
       <p className="supporter-home-copy">Your name and supporter ID follow you across a creator’s streams, so your monthly support is counted together.</p>
-      <div className="supporter-live-now"><h2>Live streams</h2>{loadingCreators ? <p>Finding live streams…</p> : creatorError ? <p>{creatorError}</p> : liveStreams.length ? <div className="supporter-live-links">{liveStreams.map((stream) => <a href={`/watch/${encodeURIComponent(stream.slug)}`} key={stream.id}><span><i aria-hidden="true" />{stream.title}</span><small>{stream.creatorName} · Watch stream →</small></a>)}</div> : <p>Currently no stream is live.</p>}</div>
+      <div className="supporter-live-now"><h2>Currently live</h2>{loadingCreators ? <p>Finding live streams…</p> : creatorError ? <p>{creatorError}</p> : liveStreams.length ? <div className="supporter-live-links">{liveStreams.map((stream) => <a href={`/watch/${encodeURIComponent(stream.slug)}`} key={stream.id}><span><i aria-hidden="true" />{stream.title}</span><small>{stream.creatorName} · Watch stream →</small></a>)}</div> : <p>Currently no stream is live.</p>}</div>
       <div className="supporter-home-highlights"><span>✨ Send stickers</span><span>👑 Climb monthly ranks</span><span>🎉 Support across streams</span></div>
     </section>
     <section className="supporter-creators-section">
-      <div className="supporter-creators-heading"><div><p className="supporter-home-eyebrow">DISCOVER THE COMMUNITY</p><h2>Creators and monthly leaders</h2></div><span>Support is combined across each creator’s streams</span></div>
+      <div className="supporter-creators-heading"><div><p className="supporter-home-eyebrow">STREAM ARCHIVE</p><h2>Past live streams</h2></div><span>Each stream has its own monthly leaderboard</span></div>
       {loadingCreators ? <p className="supporter-directory-state">Loading creators…</p>
         : creatorError ? <p className="supporter-directory-state">{creatorError}</p>
         : creators.length === 0 ? <p className="supporter-directory-state">No creator streams yet. Check back soon.</p>
+        : !creators.some((creator) => creator.streams.some((stream) => stream.status !== "LIVE")) ? <p className="supporter-directory-state">No past live streams yet.</p>
         : <div className="supporter-creator-grid">{creators.map((creator) => {
           const instagramUrl = creator.socialLinks.instagramHandle ? `https://www.instagram.com/${creator.socialLinks.instagramHandle.replace(/^@/, "")}/` : "";
+          const pastStreams = creator.streams.filter((stream) => stream.status !== "LIVE");
+          if (!pastStreams.length) return null;
           return <article className="supporter-creator-card" key={creator.id}>
             <header className="supporter-creator-card-header"><span className="supporter-creator-avatar">{creator.displayName.slice(0, 1).toUpperCase()}</span><div><h3>{creator.displayName}</h3><p>{creator.streams.length} {creator.streams.length === 1 ? "stream" : "streams"}</p></div></header>
             {(instagramUrl || creator.socialLinks.youtubeUrl || creator.socialLinks.discordUrl) && <nav className="supporter-creator-socials" aria-label={`${creator.displayName} social links`}>
@@ -85,10 +88,12 @@ export default function SupporterHomePage() {
               {creator.socialLinks.youtubeUrl && <a href={creator.socialLinks.youtubeUrl} target="_blank" rel="noreferrer">YouTube</a>}
               {creator.socialLinks.discordUrl && <a href={creator.socialLinks.discordUrl} target="_blank" rel="noreferrer">Discord</a>}
             </nav>}
-            <div className="supporter-creator-streams"><h4>Streams</h4>{creator.streams.map((stream) => <a className="supporter-stream-link" href={`/watch/${encodeURIComponent(stream.slug)}`} key={stream.id}><span>{stream.title}</span><small>{stream.status === "LIVE" ? "🔴 Live" : "Ended"} · Open stream →</small></a>)}</div>
-            <div className="supporter-creator-leaderboard"><div className="supporter-mini-heading"><h4>Monthly leaderboard</h4><span>{new Date(creator.month).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" })}</span></div>
-              {creator.leaders.length ? <ol>{creator.leaders.slice(0, 5).map((leader, index) => <li key={leader.uniqueId || leader.viewerName}><span>{index < 3 ? `👑 #${index + 1}` : `#${index + 1}`}</span><strong>{leader.viewerName}<small>{leader.uniqueId ? `@${leader.uniqueId} · ` : ""}{leader.tips} {leader.tips === 1 ? "tip" : "tips"}</small></strong><b>₹{leader.amountRupees.toLocaleString("en-IN")}</b></li>)}</ol> : <p className="supporter-directory-state">No support this month yet.</p>}
-            </div>
+            {pastStreams.map((stream) => <section className="supporter-past-stream" key={stream.id}>
+              <a className="supporter-stream-link" href={`/watch/${encodeURIComponent(stream.slug)}`}><span>{stream.title}</span><small>Ended · View record →</small></a>
+              <div className="supporter-creator-leaderboard"><div className="supporter-mini-heading"><h4>This stream’s monthly leaderboard</h4><span>{new Date(stream.month).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" })}</span></div>
+                {stream.leaders.length ? <ol>{stream.leaders.slice(0, 5).map((leader, index) => <li key={leader.uniqueId || leader.viewerName}><span>{index < 3 ? `👑 #${index + 1}` : `#${index + 1}`}</span><strong>{leader.viewerName}<small>{leader.uniqueId ? `@${leader.uniqueId} · ` : ""}{leader.tips} {leader.tips === 1 ? "tip" : "tips"}</small></strong><b>₹{leader.amountRupees.toLocaleString("en-IN")}</b></li>)}</ol> : <p className="supporter-directory-state">No support this month.</p>}
+              </div>
+            </section>)}
           </article>;
         })}</div>}
     </section>

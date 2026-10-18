@@ -120,8 +120,8 @@ export default function ViewerPage() {
       </section>
 
       <div className="viewer-cta-bar">
-        <button onClick={openSupport} disabled={status === "ENDED"} className="viewer-cta" style={{ background: theme.palette.glow, color: "#0a0a0a" }}>
-          {status === "ENDED" ? "Stream has ended" : supporter ? "Support this creator" : "Log in to support"}
+        <button onClick={openSupport} disabled={status !== "LIVE"} className="viewer-cta" style={{ background: theme.palette.glow, color: "#0a0a0a" }}>
+          {status === "ENDED" ? "Stream has ended" : status !== "LIVE" ? "Connecting to stream…" : supporter ? "Support this creator" : "Log in to support"}
         </button>
       </div>
 

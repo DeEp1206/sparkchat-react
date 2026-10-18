@@ -19,8 +19,8 @@ router.post("/create", rateLimitMiddleware("payment-create", { max: 15 }), async
 
   const stream = await db.stream.findUnique({ where: { slug } });
   if (!stream) return res.status(404).json({ error: "Stream not found" });
-  if (stream.status === "ENDED") {
-    return res.status(409).json({ error: "This stream has ended and is no longer accepting Super Chats." });
+  if (stream.status !== "LIVE") {
+    return res.status(409).json({ error: "This stream is not live and is no longer accepting Super Chats." });
   }
 
   const settings = JSON.parse(stream.settings);
