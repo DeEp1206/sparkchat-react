@@ -6,10 +6,13 @@ import "./SupporterHomePage.css";
 export default function SupporterHomePage() {
   const navigate = useNavigate();
   const [supporter, setSupporter] = useState(null);
-  const [slug, setSlug] = useState("");
   const [creators, setCreators] = useState([]);
   const [loadingCreators, setLoadingCreators] = useState(true);
   const [creatorError, setCreatorError] = useState("");
+  const [editingName, setEditingName] = useState(false);
+  const [displayName, setDisplayName] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [profileMessage, setProfileMessage] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -19,6 +22,7 @@ export default function SupporterHomePage() {
         return;
       }
       setSupporter(data.supporter);
+      setDisplayName(data.supporter.displayName);
       const directory = await api.get("/supporters/creators");
       if (directory.ok) setCreators(directory.data.creators || []);
       else setCreatorError(directory.data?.error || "Could not load creators right now.");
@@ -31,11 +35,25 @@ export default function SupporterHomePage() {
     navigate("/supporter/auth", { replace: true });
   }
 
-  function openStream(e) {
+  async function saveDisplayName(e) {
     e.preventDefault();
-    const safeSlug = slug.trim().replace(/^\/+|\/+$/g, "");
-    if (safeSlug) navigate(`/watch/${encodeURIComponent(safeSlug)}`);
+    setSavingName(true);
+    setProfileMessage("");
+    const { ok, data } = await api.patch("/supporters/me", { displayName });
+    if (ok) {
+      setSupporter(data.supporter);
+      setDisplayName(data.supporter.displayName);
+      setEditingName(false);
+      setProfileMessage("Display name updated.");
+    } else {
+      setProfileMessage(data?.error || "Could not update display name.");
+    }
+    setSavingName(false);
   }
+
+  const liveStreams = creators.flatMap((creator) => creator.streams
+    .filter((stream) => stream.status === "LIVE")
+    .map((stream) => ({ ...stream, creatorName: creator.displayName })));
 
   return <main className="supporter-home-page">
     <header className="supporter-home-header"><a href="/" className="supporter-auth-brand">SparkChat</a>{supporter && <button type="button" onClick={logout}>Log out</button>}</header>
@@ -44,8 +62,13 @@ export default function SupporterHomePage() {
       <p className="supporter-home-eyebrow">YOUR SUPPORTER PASS</p>
       <h1>Welcome, {supporter?.displayName || "supporter"}</h1>
       {supporter && <div className="supporter-home-id"><span>Unique supporter ID</span><strong>@{supporter.uniqueId}</strong></div>}
+      {supporter && <form className="supporter-profile-form" onSubmit={saveDisplayName}>
+        {editingName ? <><label htmlFor="supporter-display-name">Display name</label><input id="supporter-display-name" className="input" value={displayName} onChange={(event) => setDisplayName(event.target.value)} minLength={2} maxLength={40} required /><div className="supporter-profile-actions"><button className="btn btn-primary" type="submit" disabled={savingName}>{savingName ? "Saving…" : "Save name"}</button><button className="supporter-profile-cancel" type="button" onClick={() => { setDisplayName(supporter.displayName); setEditingName(false); setProfileMessage(""); }}>Cancel</button></div></>
+          : <button className="supporter-edit-name" type="button" onClick={() => { setEditingName(true); setProfileMessage(""); }}>Edit display name</button>}
+        {profileMessage && <small className="supporter-profile-message" role="status">{profileMessage}</small>}
+      </form>}
       <p className="supporter-home-copy">Your name and supporter ID follow you across a creator’s streams, so your monthly support is counted together.</p>
-      <form className="supporter-home-stream-form" onSubmit={openStream}><input className="input" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="Enter a creator stream slug" aria-label="Creator stream slug" /><button className="btn btn-primary" type="submit">Open stream</button></form>
+      <div className="supporter-live-now"><h2>Live streams</h2>{loadingCreators ? <p>Finding live streams…</p> : creatorError ? <p>{creatorError}</p> : liveStreams.length ? <div className="supporter-live-links">{liveStreams.map((stream) => <a href={`/watch/${encodeURIComponent(stream.slug)}`} key={stream.id}><span><i aria-hidden="true" />{stream.title}</span><small>{stream.creatorName} · Watch stream →</small></a>)}</div> : <p>Currently no stream is live.</p>}</div>
       <div className="supporter-home-highlights"><span>✨ Send stickers</span><span>👑 Climb monthly ranks</span><span>🎉 Support across streams</span></div>
     </section>
     <section className="supporter-creators-section">

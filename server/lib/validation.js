@@ -32,6 +32,10 @@ export const supporterLoginSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
+export const supporterDisplayNameSchema = z.object({
+  displayName: z.string().trim().min(2).max(NAME_MAX_LENGTH).regex(SAFE_TEXT),
+});
+
 const optionalHttpsUrl = z.string().trim().max(300).refine((value) => {
   if (!value) return true;
   try { return new URL(value).protocol === "https:"; } catch { return false; }

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "../lib/db.js";
 import { hashPassword, verifyPassword, signSession, SUPPORTER_SESSION_COOKIE } from "../lib/auth.js";
-import { supporterRegisterSchema, supporterLoginSchema } from "../lib/validation.js";
+import { supporterRegisterSchema, supporterLoginSchema, supporterDisplayNameSchema } from "../lib/validation.js";
 import { rateLimitMiddleware } from "../lib/rateLimit.js";
 
 const router = Router();
@@ -47,6 +47,14 @@ router.post("/login", rateLimitMiddleware("supporter-login", { max: 10 }), async
 router.get("/me", (req, res) => {
   if (!req.supporter) return res.status(401).json({ error: "Not signed in" });
   res.json({ supporter: publicSupporter(req.supporter) });
+});
+
+router.patch("/me", async (req, res) => {
+  if (!req.supporter) return res.status(401).json({ error: "Not signed in" });
+  const parsed = supporterDisplayNameSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Enter a display name between 2 and 40 characters." });
+  const supporter = await db.supporter.update({ where: { id: req.supporter.id }, data: { displayName: parsed.data.displayName } });
+  res.json({ supporter: publicSupporter(supporter) });
 });
 
 // Public creator directory for the signed-in supporter home. Each creator's
