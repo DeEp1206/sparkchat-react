@@ -72,7 +72,7 @@ export default function SupporterHomePage() {
       <div className="supporter-home-highlights"><span>✨ Send stickers</span><span>👑 Climb monthly ranks</span><span>🎉 Support across streams</span></div>
     </section>
     <section className="supporter-creators-section">
-      <div className="supporter-creators-heading"><div><p className="supporter-home-eyebrow">STREAM ARCHIVE</p><h2>Past live streams</h2></div><span>Each stream has its own monthly leaderboard</span></div>
+      <div className="supporter-creators-heading"><div><p className="supporter-home-eyebrow">STREAM ARCHIVE</p><h2>Past live streams</h2></div><span>Each stream has its own leaderboard</span></div>
       {loadingCreators ? <p className="supporter-directory-state">Loading creators…</p>
         : creatorError ? <p className="supporter-directory-state">{creatorError}</p>
         : creators.length === 0 ? <p className="supporter-directory-state">No creator streams yet. Check back soon.</p>
@@ -90,7 +90,7 @@ export default function SupporterHomePage() {
             </nav>}
             {pastStreams.map((stream) => <section className="supporter-past-stream" key={stream.id}>
               <a className="supporter-stream-link" href={`/watch/${encodeURIComponent(stream.slug)}`}><span>{stream.title}</span><small>Ended · View record →</small></a>
-              <div className="supporter-creator-leaderboard"><div className="supporter-mini-heading"><h4>This stream’s monthly leaderboard</h4><span>{new Date(stream.month).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" })}</span></div>
+              <div className="supporter-creator-leaderboard"><div className="supporter-mini-heading"><h4>This stream leaderboard</h4><span>{new Date(stream.month).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" })}</span></div>
                 {stream.leaders.length ? <ol>{stream.leaders.slice(0, 5).map((leader, index) => <li key={leader.uniqueId || leader.viewerName}><span>{index < 3 ? `👑 #${index + 1}` : `#${index + 1}`}</span><strong>{leader.viewerName}<small>{leader.uniqueId ? `@${leader.uniqueId} · ` : ""}{leader.tips} {leader.tips === 1 ? "tip" : "tips"}</small></strong><b>₹{leader.amountRupees.toLocaleString("en-IN")}</b></li>)}</ol> : <p className="supporter-directory-state">No support this month.</p>}
               </div>
             </section>)}
