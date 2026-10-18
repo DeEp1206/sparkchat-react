@@ -12,7 +12,7 @@ import ModerationPanel from "../components/ModerationPanel.jsx";
 import { resolveSoundUrl } from "../utils/soundUrl.js";
 import "./DashboardPage.css";
 
-const TABS = ["Overview", "Theme", "Tiers", "Sound tips", "Moderation", "Analytics"];
+const TABS = ["Overview", "Theme", "Tiers", "Sound tips", "Stickers", "Profile", "Moderation", "Analytics"];
 
 export default function DashboardPage() {
   const { streamId } = useParams();
@@ -135,6 +135,8 @@ export default function DashboardPage() {
           {tab === "Theme" && <ThemeSelector activeThemeId={stream.activeThemeId} onSelect={updateTheme} disabled={savingTheme} />}
           {tab === "Tiers" && <TierConfigurator tiers={stream.tierConfig} onSave={saveTiers} saving={savingTiers} />}
           {tab === "Sound tips" && <SoundTipsForm key={stream.id} streamId={stream.id} initial={stream.soundTips || []} onSaved={(soundTips) => setStream((s) => ({ ...s, soundTips }))} />}
+          {tab === "Stickers" && <SuperStickersForm key={stream.id} streamId={stream.id} initial={stream.superStickers || []} onSaved={(superStickers) => setStream((s) => ({ ...s, superStickers }))} />}
+          {tab === "Profile" && <StreamerProfileForm key={stream.id} streamId={stream.id} initial={stream.socialLinks || {}} />}
           {tab === "Moderation" && <ModerationPanel superChats={history} onDelete={deleteSuperChat} />}
           {tab === "Analytics" && <AnalyticsPanel superChats={history} />}
         </div>
@@ -192,6 +194,67 @@ function SoundTipsForm({ streamId, initial = [], onSaved }) {
       <button className="btn btn-primary" disabled={saving || items.length >= 20}>{saving ? "Saving…" : "Add sound"}</button>
     </form>
   </section>;
+}
+
+function SuperStickersForm({ streamId, initial = [], onSaved }) {
+  const [items, setItems] = useState(initial);
+  const [name, setName] = useState("");
+  const [emoji, setEmoji] = useState("");
+  const [priceRupees, setPriceRupees] = useState(10);
+  const [animated, setAnimated] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save(next) {
+    setSaving(true); setError("");
+    const { ok, data } = await api.patch(`/streams/${streamId}/super-stickers`, { superStickers: next });
+    setSaving(false);
+    if (!ok) { setError(data?.error || "Could not save stickers"); return false; }
+    setItems(data.superStickers); onSaved(data.superStickers); return true;
+  }
+
+  async function add(e) {
+    e.preventDefault();
+    if (!name.trim() || !emoji.trim()) return;
+    const next = [...items, { id: crypto.randomUUID(), name: name.trim(), emoji: emoji.trim(), priceRupees: Number(priceRupees), animated }];
+    if (await save(next)) { setName(""); setEmoji(""); setPriceRupees(10); setAnimated(false); }
+  }
+
+  return <section className="settings-form card">
+    <div><h2 className="settings-title">Super Sticker pack</h2><p className="settings-help">Manage the stickers and prices available across all your streams. Classic stickers display for 30 seconds; animated stickers display for 50 seconds.</p></div>
+    {items.map((item) => <div className="sticker-admin-row" key={item.id}><span className="sticker-admin-emoji">{item.emoji}</span><div><strong>{item.name}</strong><small>₹{item.priceRupees} · {item.animated ? "Animated" : "Classic"}</small></div><button type="button" className="btn btn-danger" disabled={saving} onClick={() => save(items.filter((sticker) => sticker.id !== item.id))}>Remove</button></div>)}
+    {!items.length && <p className="settings-help">No stickers in your pack. Add one below.</p>}
+    <form className="soundtip-add" onSubmit={add}>
+      <input className="input" placeholder="Sticker name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} required />
+      <input className="input sticker-emoji-input" placeholder="Emoji (e.g. 🎉)" maxLength={16} value={emoji} onChange={(e) => setEmoji(e.target.value)} required />
+      <label className="settings-row">Price (₹)<input className="input settings-num" type="number" min={1} max={100000} value={priceRupees} onChange={(e) => setPriceRupees(Number(e.target.value))} required /></label>
+      <label className="settings-row">Animated sticker<input type="checkbox" checked={animated} onChange={(e) => setAnimated(e.target.checked)} /></label>
+      {error && <p className="auth-error">{error}</p>}
+      <button className="btn btn-primary" disabled={saving || items.length >= 100}>{saving ? "Saving…" : "Add sticker"}</button>
+    </form>
+  </section>;
+}
+
+function StreamerProfileForm({ streamId, initial }) {
+  const [profile, setProfile] = useState({ instagramHandle: "", youtubeUrl: "", discordUrl: "", ...initial });
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  async function save(e) {
+    e.preventDefault(); setSaving(true); setNotice("");
+    const { ok, data } = await api.patch(`/streams/${streamId}/profile`, profile);
+    setSaving(false);
+    setNotice(ok ? "Profile links saved for all your streams." : data?.error || "Could not save profile links.");
+  }
+
+  return <form className="settings-form card" onSubmit={save}>
+    <div><h2 className="settings-title">Creator links</h2><p className="settings-help">These links appear on the supporter page for every stream you own.</p></div>
+    <label className="settings-field">Instagram ID<input className="input" placeholder="yourname" value={profile.instagramHandle} onChange={(e) => setProfile((s) => ({ ...s, instagramHandle: e.target.value }))} maxLength={40} /></label>
+    <label className="settings-field">YouTube channel URL<input className="input" type="url" placeholder="https://youtube.com/@yourchannel" value={profile.youtubeUrl} onChange={(e) => setProfile((s) => ({ ...s, youtubeUrl: e.target.value }))} maxLength={300} /></label>
+    <label className="settings-field">Discord invite URL<input className="input" type="url" placeholder="https://discord.gg/yourinvite" value={profile.discordUrl} onChange={(e) => setProfile((s) => ({ ...s, discordUrl: e.target.value }))} maxLength={300} /></label>
+    {notice && <p className="settings-help" role="status">{notice}</p>}
+    <button className="btn btn-primary" disabled={saving}>{saving ? "Saving…" : "Save links"}</button>
+  </form>;
 }
 
 function SettingsForm({ streamId, initial }) {

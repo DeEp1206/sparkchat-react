@@ -6,7 +6,7 @@ import cookieParser from "cookie-parser";
 import { Server as SocketIOServer } from "socket.io";
 
 import { db } from "./lib/db.js";
-import { attachStreamer } from "./lib/auth.js";
+import { attachStreamer, attachSupporter } from "./lib/auth.js";
 import { RT_EVENTS, streamRoom } from "./lib/realtime/events.js";
 import { setIO } from "./lib/realtime/emit.js";
 
@@ -15,6 +15,7 @@ import streamRoutes from "./routes/streams.js";
 import superChatRoutes from "./routes/superchats.js";
 import paymentRoutes from "./routes/payments.js";
 import demoRoutes from "./routes/demo.js";
+import supporterRoutes from "./routes/supporters.js";
 
 const app = express();
 const PORT = Number(process.env.PORT || 4000);
@@ -34,6 +35,7 @@ app.use(
   }),
 );
 app.use(attachStreamer);
+app.use(attachSupporter);
 
 // Basic security headers (a lightweight stand-in for `helmet`, kept
 // dependency-free).
@@ -45,6 +47,7 @@ app.use((_req, res, next) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/supporters", supporterRoutes);
 app.use("/api/streams", streamRoutes);
 app.use("/api/superchats", superChatRoutes);
 app.use("/api/payments", paymentRoutes);
@@ -103,6 +106,8 @@ io.on("connection", (socket) => {
           soundTipAudioUrl: sc.soundTipAudioUrl || null,
           superStickerName: sc.superStickerName || null,
           superStickerEmoji: sc.superStickerEmoji || null,
+          supporterUniqueId: sc.supporterUniqueId || null,
+          monthlyRank: sc.monthlyRank || null,
           isDemo: sc.isDemo,
           createdAt: sc.createdAt.toISOString(),
           expiresAt: sc.expiresAt.toISOString(),

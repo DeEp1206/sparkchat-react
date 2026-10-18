@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../api.js";
 import { useStreamSocket } from "../hooks/useStreamSocket.js";
 import { getTheme } from "../themeEngine/themes.js";
@@ -8,8 +8,11 @@ import "./ViewerPage.css";
 
 export default function ViewerPage() {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const [streamId, setStreamId] = useState(null);
   const [title, setTitle] = useState("");
+  const [socialLinks, setSocialLinks] = useState({ instagramHandle: "", youtubeUrl: "", discordUrl: "" });
+  const [supporter, setSupporter] = useState(null);
   const [tiers, setTiers] = useState([]);
   const [maxMessageLength, setMaxMessageLength] = useState(200);
   const [soundTips, setSoundTips] = useState([]);
@@ -29,6 +32,7 @@ export default function ViewerPage() {
       }
       setStreamId(data.stream.id);
       setTitle(data.stream.title);
+      setSocialLinks(data.stream.socialLinks || {});
 
       const tierRes = await api.get(`/streams/public/${slug}/tiers`);
       if (tierRes.ok) {
@@ -40,6 +44,7 @@ export default function ViewerPage() {
       const leaderboardRes = await api.get(`/streams/public/${slug}/leaderboard/monthly`);
       if (leaderboardRes.ok) { setLeaders(leaderboardRes.data.leaders); setLeaderboardMonth(leaderboardRes.data.month); }
     })();
+    api.get("/supporters/me").then(({ ok, data }) => { if (ok) setSupporter(data.supporter); });
   }, [slug]);
 
   useEffect(() => {
@@ -65,6 +70,22 @@ export default function ViewerPage() {
   }
 
   const theme = getTheme(themeId || "neon");
+  const instagramUrl = socialLinks.instagramHandle
+    ? `https://www.instagram.com/${socialLinks.instagramHandle.replace(/^@/, "")}/`
+    : "";
+
+  async function openSupport() {
+    if (!supporter) {
+      navigate(`/supporter/auth?returnTo=${encodeURIComponent(`/watch/${slug}`)}`);
+      return;
+    }
+    setModalOpen(true);
+  }
+
+  async function logoutSupporter() {
+    await api.del("/supporters/session");
+    setSupporter(null);
+  }
 
   return (
     <main className="viewer-page" style={{ background: theme.palette.bg, fontFamily: theme.bodyFont, color: theme.palette.text }}>
@@ -77,6 +98,12 @@ export default function ViewerPage() {
           <p className="viewer-status" style={{ color: theme.palette.subtext }}>
             {status === "ENDED" ? "Stream ended" : connected ? "🔴 Live" : "Connecting…"}
           </p>
+          {(instagramUrl || socialLinks.youtubeUrl || socialLinks.discordUrl) && <nav className="viewer-social-links" aria-label="Streamer social links">
+            {instagramUrl && <a href={instagramUrl} target="_blank" rel="noreferrer">Instagram</a>}
+            {socialLinks.youtubeUrl && <a href={socialLinks.youtubeUrl} target="_blank" rel="noreferrer">YouTube</a>}
+            {socialLinks.discordUrl && <a href={socialLinks.discordUrl} target="_blank" rel="noreferrer">Discord</a>}
+          </nav>}
+          {supporter && <div className="viewer-supporter-account"><span>{supporter.displayName} <small>@{supporter.uniqueId}</small></span><button type="button" onClick={logoutSupporter}>Log out</button></div>}
         </div>
       </header>
 
@@ -85,7 +112,7 @@ export default function ViewerPage() {
         {leaders.length ? (
           <>
             <div className={showAllLeaders ? "leaderboard-list is-expanded" : "leaderboard-list"}>
-              <ol>{(showAllLeaders ? leaders : leaders.slice(0, 5)).map((leader, index) => <li key={leader.viewerName}><span className="leaderboard-rank">{String(index + 1).padStart(2, "0")}</span><span className="leaderboard-name">{leader.viewerName}<small>{leader.tips} {leader.tips === 1 ? "tip" : "tips"}</small></span><strong>₹{leader.amountRupees.toLocaleString("en-IN")}</strong></li>)}</ol>
+              <ol>{(showAllLeaders ? leaders : leaders.slice(0, 5)).map((leader, index) => <li key={leader.uniqueId || leader.viewerName}><span className={`leaderboard-rank${index < 3 ? ` rank-${index + 1}` : ""}`}>{index < 3 ? `👑 #${index + 1}` : `#${index + 1}`}</span><span className="leaderboard-name">{leader.viewerName}<small>{leader.uniqueId ? `@${leader.uniqueId} · ` : ""}{leader.tips} {leader.tips === 1 ? "tip" : "tips"}</small></span><strong>₹{leader.amountRupees.toLocaleString("en-IN")}</strong></li>)}</ol>
             </div>
             {leaders.length > 5 && <button className="leaderboard-toggle" type="button" aria-label={showAllLeaders ? "Show fewer supporters" : "Show more supporters"} title={showAllLeaders ? "Show fewer supporters" : "Show more supporters"} aria-expanded={showAllLeaders} onClick={() => setShowAllLeaders((expanded) => !expanded)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d={showAllLeaders ? "m5 12 5-5 5 5" : "m5 8 5 5 5-5"} /></svg></button>}
           </>
@@ -93,13 +120,13 @@ export default function ViewerPage() {
       </section>
 
       <div className="viewer-cta-bar">
-        <button onClick={() => setModalOpen(true)} disabled={status === "ENDED"} className="viewer-cta" style={{ background: theme.palette.glow, color: "#0a0a0a" }}>
-          {status === "ENDED" ? "Stream has ended" : "Send a Super Chat"}
+        <button onClick={openSupport} disabled={status === "ENDED"} className="viewer-cta" style={{ background: theme.palette.glow, color: "#0a0a0a" }}>
+          {status === "ENDED" ? "Stream has ended" : supporter ? "Support this creator" : "Log in to support"}
         </button>
       </div>
 
       {modalOpen && streamId && (
-        <PaymentModal slug={slug} tiers={tiers} soundTips={soundTips} superStickers={superStickers} maxMessageLength={maxMessageLength} onClose={() => setModalOpen(false)} />
+        <PaymentModal slug={slug} tiers={tiers} soundTips={soundTips} superStickers={superStickers} maxMessageLength={maxMessageLength} supporter={supporter} onClose={() => setModalOpen(false)} />
       )}
     </main>
   );

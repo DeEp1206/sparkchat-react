@@ -88,6 +88,11 @@
   font-weight: 400;
 }
 
+.pm-supporter-identity { display:grid; grid-template-columns:1fr auto; gap:4px 8px; padding:10px 12px; border:1px solid rgba(255,255,255,.1); border-radius:10px; background:rgba(255,255,255,.04); }
+.pm-supporter-identity span { color:rgba(255,255,255,.55); font-size:12px; }
+.pm-supporter-identity strong { grid-column:1; font-size:14px; }
+.pm-supporter-identity small { grid-column:2; grid-row:2; align-self:center; color:rgba(255,255,255,.5); }
+
 .pm-stickers {
   padding: 10px;
   border: 1px solid rgba(255, 255, 255, 0.08);

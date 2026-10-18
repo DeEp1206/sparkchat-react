@@ -2,6 +2,8 @@ import { Routes, Route } from "react-router-dom";
 import HomePage from "./pages/HomePage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import ViewerPage from "./pages/ViewerPage.jsx";
+import SupporterAuthPage from "./pages/SupporterAuthPage.jsx";
+import SupporterHomePage from "./pages/SupporterHomePage.jsx";
 
 export default function App() {
   return (
@@ -9,6 +11,8 @@ export default function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/dashboard/:streamId" element={<DashboardPage />} />
       <Route path="/watch/:slug" element={<ViewerPage />} />
+      <Route path="/supporter/auth" element={<SupporterAuthPage />} />
+      <Route path="/supporter/home" element={<SupporterHomePage />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

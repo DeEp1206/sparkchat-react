@@ -62,8 +62,9 @@ export default function HomePage() {
   return (
     <main className="home-page">
       <div className="home-intro">
-        <h1 className="home-title">SparkChat</h1>
-        <p className="home-subtitle">Live Super Chats with themes you control — not your viewers.</p>
+        <span className="home-eyebrow">CREATOR SUPPORT, MADE LIVE</span>
+        <h1 className="home-title">SparkChat<span className="home-title-dot">.</span></h1>
+        <p className="home-subtitle">Turn every stream into a shared moment. Stickers, sound tips, and a supporter leaderboard bring your community closer.</p>
       </div>
 
       {!authed ? (
@@ -120,6 +121,13 @@ export default function HomePage() {
           </ul>
         </div>
       )}
+
+      <section className="home-feature-grid" aria-label="SparkChat features">
+        <article><span aria-hidden="true">✨</span><h2>Super Stickers</h2><p>Supporters send classic and animated reactions with your prices.</p></article>
+        <article><span aria-hidden="true">👑</span><h2>Monthly champions</h2><p>Recognize your top supporters across every stream.</p></article>
+        <article><span aria-hidden="true">🔊</span><h2>Sound tips</h2><p>Let your community trigger the sounds you choose.</p></article>
+      </section>
+      <p className="home-supporter-link">Here to support a creator? <a href="/supporter/auth">Sign in as a supporter</a></p>
     </main>
   );
 }

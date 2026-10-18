@@ -7,23 +7,38 @@
 }
 
 .home-intro {
-  max-width: 420px;
+  max-width: 620px;
   width: 100%;
   text-align: center;
-  margin-bottom: 40px;
+  margin-bottom: 34px;
 }
+
+.home-eyebrow { display:inline-block; margin-bottom:12px; color:#a5a8ff; font-size:11px; font-weight:800; letter-spacing:.16em; }
 
 .home-title {
   font-family: "Archivo", sans-serif;
-  font-size: 36px;
+  font-size: clamp(40px, 8vw, 64px);
   font-weight: 700;
   margin: 0 0 12px;
 }
 
+.home-title-dot { color:#a5a8ff; }
+
 .home-subtitle {
   color: rgba(255, 255, 255, 0.6);
   margin: 0;
+  line-height:1.6;
 }
+
+.home-feature-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; width:min(100%,760px); margin-top:34px; }
+.home-feature-grid article { padding:18px; border:1px solid rgba(255,255,255,.09); border-radius:16px; background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018)); }
+.home-feature-grid article > span { display:grid; width:36px; height:36px; place-items:center; border-radius:11px; background:rgba(108,111,242,.16); font-size:19px; }
+.home-feature-grid h2 { margin:13px 0 6px; font-size:14px; }
+.home-feature-grid p { margin:0; color:rgba(255,255,255,.5); font-size:12px; line-height:1.5; }
+.home-supporter-link { margin:20px 0 0; color:rgba(255,255,255,.5); font-size:13px; }
+.home-supporter-link a { color:#a5a8ff; font-weight:600; text-decoration:none; }
+.home-supporter-link a:hover { text-decoration:underline; }
+@media(max-width:650px) { .home-feature-grid { grid-template-columns:1fr; max-width:360px; } .home-feature-grid article { padding:15px; } }
 
 .auth-card {
   width: 100%;

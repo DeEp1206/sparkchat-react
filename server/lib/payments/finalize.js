@@ -1,7 +1,6 @@
 import { db } from "../db.js";
 import { getPaymentProvider } from "./index.js";
 import { resolveTier, parseTierConfig } from "../tiers.js";
-import { findSuperSticker } from "../superStickers.js";
 import { emitSuperChatNew } from "../realtime/emit.js";
 
 /**
@@ -19,7 +18,7 @@ import { emitSuperChatNew } from "../realtime/emit.js";
 export async function finalizeVerifiedPayment(providerOrderId) {
   const payment = await db.payment.findUnique({
     where: { providerOrderId },
-    include: { superChat: true, stream: true },
+    include: { superChat: true, stream: true, supporter: true },
   });
   if (!payment) return { status: "not_found" };
 
@@ -41,9 +40,29 @@ export async function finalizeVerifiedPayment(providerOrderId) {
   const tiers = parseTierConfig(payment.stream.tierConfig);
   const tier = resolveTier(payment.amountRupees, tiers);
   const now = new Date();
-  const sticker = payment.superStickerId ? findSuperSticker(payment.superStickerId) : null;
-  const durationSeconds = sticker ? (sticker.animated ? 50 : 30) : tier.durationSeconds;
+  const durationSeconds = payment.superStickerId ? (payment.superStickerAnimated ? 50 : 30) : tier.durationSeconds;
   const expiresAt = new Date(now.getTime() + durationSeconds * 1000);
+  let monthlyRank = null;
+  if (payment.supporterId) {
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const creatorStreams = await db.stream.findMany({ where: { streamerId: payment.stream.streamerId }, select: { id: true } });
+    const totals = await db.superChat.groupBy({
+      by: ["supporterId"],
+      where: { supporterId: { not: null }, streamId: { in: creatorStreams.map((item) => item.id) }, isDemo: false, createdAt: { gte: monthStart } },
+      _sum: { amountRupees: true },
+    });
+    const totalsBySupporter = new Map(totals.map((item) => [item.supporterId, item._sum.amountRupees || 0]));
+    totalsBySupporter.set(payment.supporterId, (totalsBySupporter.get(payment.supporterId) || 0) + payment.amountRupees);
+    const rankedSupporters = await db.supporter.findMany({
+      where: { id: { in: [...totalsBySupporter.keys()] } },
+      select: { id: true, uniqueId: true },
+    });
+    const ranked = rankedSupporters
+      .map((supporter) => ({ ...supporter, amountRupees: totalsBySupporter.get(supporter.id) || 0 }))
+      .sort((a, b) => b.amountRupees - a.amountRupees || a.uniqueId.localeCompare(b.uniqueId));
+    const position = ranked.findIndex((supporter) => supporter.id === payment.supporterId);
+    if (position >= 0 && position < 3) monthlyRank = position + 1;
+  }
 
   // Transaction: mark verified + create the SuperChat atomically, so a
   // crash between the two steps can never leave a "verified but no
@@ -66,6 +85,9 @@ export async function finalizeVerifiedPayment(providerOrderId) {
         soundTipAudioUrl: payment.soundTipAudioUrl,
         superStickerName: payment.superStickerName,
         superStickerEmoji: payment.superStickerEmoji,
+        supporterId: payment.supporterId,
+        supporterUniqueId: payment.supporter?.uniqueId || null,
+        monthlyRank,
         isDemo: payment.isDemo,
         createdAt: now,
         expiresAt,

@@ -20,6 +20,37 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
+export const supporterRegisterSchema = z.object({
+  displayName: z.string().trim().min(2).max(NAME_MAX_LENGTH).regex(SAFE_TEXT),
+  uniqueId: z.string().trim().min(3).max(24).regex(/^[a-zA-Z0-9_]+$/),
+  email: z.string().trim().email().max(120),
+  password: z.string().min(8).max(128),
+});
+
+export const supporterLoginSchema = z.object({
+  email: z.string().trim().email().max(120),
+  password: z.string().min(1).max(128),
+});
+
+const optionalHttpsUrl = z.string().trim().max(300).refine((value) => {
+  if (!value) return true;
+  try { return new URL(value).protocol === "https:"; } catch { return false; }
+}, "Use a complete HTTPS link");
+
+export const streamerProfileSchema = z.object({
+  instagramHandle: z.string().trim().max(40).regex(/^@?[A-Za-z0-9._]*$/),
+  youtubeUrl: optionalHttpsUrl,
+  discordUrl: optionalHttpsUrl,
+});
+
+export const superStickersSchema = z.array(z.object({
+  id: z.string().min(1).max(40),
+  name: z.string().trim().min(1).max(40).regex(SAFE_TEXT),
+  emoji: z.string().trim().min(1).max(16),
+  priceRupees: z.number().int().min(1).max(100000),
+  animated: z.boolean(),
+})).max(100).refine((items) => new Set(items.map((item) => item.id)).size === items.length, "Sticker ids must be unique");
+
 export const createStreamSchema = z.object({
   title: z.string().min(2).max(80).regex(SAFE_TEXT),
 });

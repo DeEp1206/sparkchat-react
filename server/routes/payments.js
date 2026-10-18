@@ -7,12 +7,12 @@ import { setMockOrderStatus, signMockWebhook } from "../lib/payments/mockProvide
 import { finalizeVerifiedPayment } from "../lib/payments/finalize.js";
 import { resolveTier, parseTierConfig } from "../lib/tiers.js";
 import { rateLimitMiddleware } from "../lib/rateLimit.js";
-import { findSuperSticker } from "../lib/superStickers.js";
 
 const router = Router();
 
-// POST /api/payments/create — viewer-facing, no auth (viewers aren't logged in).
+// POST /api/payments/create — supporter session identifies the account for leaderboards.
 router.post("/create", rateLimitMiddleware("payment-create", { max: 15 }), async (req, res) => {
+  if (!req.supporter) return res.status(401).json({ error: "Sign in with a supporter account before sending support." });
   const parsed = createPaymentSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
   const { slug, soundTipId, superStickerId, ...preview } = parsed.data;
@@ -32,7 +32,9 @@ router.post("/create", rateLimitMiddleware("payment-create", { max: 15 }), async
   const soundTips = JSON.parse(stream.soundTips || "[]");
   const soundTip = soundTipId ? soundTips.find((item) => item.id === soundTipId) : null;
   if (soundTipId && !soundTip) return res.status(400).json({ error: "That sound tip is no longer available. Refresh and try again." });
-  const superSticker = superStickerId ? findSuperSticker(superStickerId) : null;
+  const streamer = await db.streamer.findUnique({ where: { id: stream.streamerId }, select: { superStickers: true } });
+  const superStickers = JSON.parse(streamer?.superStickers || "[]");
+  const superSticker = superStickerId ? superStickers.find((item) => item.id === superStickerId) : null;
   if (superStickerId && !superSticker) return res.status(400).json({ error: "That Super Sticker is no longer available. Refresh and try again." });
   if (superSticker && soundTip) return res.status(400).json({ error: "A Super Sticker and a sound tip cannot be combined in the same order." });
   const totalAmount = superSticker ? superSticker.priceRupees : preview.amountRupees + (soundTip?.priceRupees || 0);
@@ -44,7 +46,7 @@ router.post("/create", rateLimitMiddleware("payment-create", { max: 15 }), async
   const order = await provider.createOrder({
     amountRupees: totalAmount,
     streamId: stream.id,
-    viewerName: preview.viewerName,
+    viewerName: req.supporter.displayName,
     message: preview.message,
     idempotencyKey,
   });
@@ -56,7 +58,7 @@ router.post("/create", rateLimitMiddleware("payment-create", { max: 15 }), async
       providerOrderId: order.providerOrderId,
       idempotencyKey,
       amountRupees: totalAmount,
-      viewerName: preview.viewerName,
+      viewerName: req.supporter.displayName,
       message: preview.message,
       soundTipId: soundTip?.id || null,
       soundTipName: soundTip?.name || null,
@@ -64,6 +66,8 @@ router.post("/create", rateLimitMiddleware("payment-create", { max: 15 }), async
       superStickerId: superSticker?.id || null,
       superStickerName: superSticker?.name || null,
       superStickerEmoji: superSticker?.emoji || null,
+      superStickerAnimated: superSticker?.animated || false,
+      supporterId: req.supporter.id,
       status: "CREATED",
     },
   });

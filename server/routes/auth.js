@@ -3,6 +3,7 @@ import { db } from "../lib/db.js";
 import { hashPassword, verifyPassword, signSession, SESSION_COOKIE } from "../lib/auth.js";
 import { registerSchema, loginSchema } from "../lib/validation.js";
 import { rateLimitMiddleware } from "../lib/rateLimit.js";
+import { SUPER_STICKERS } from "../lib/superStickers.js";
 
 const router = Router();
 
@@ -23,7 +24,7 @@ router.post("/register", rateLimitMiddleware("register", { max: 10 }), async (re
   if (existing) return res.status(409).json({ error: "An account with that email already exists" });
 
   const passwordHash = await hashPassword(password);
-  const streamer = await db.streamer.create({ data: { email, passwordHash, displayName } });
+  const streamer = await db.streamer.create({ data: { email, passwordHash, displayName, superStickers: JSON.stringify(SUPER_STICKERS) } });
 
   const token = signSession({ streamerId: streamer.id, email: streamer.email });
   res.cookie(SESSION_COOKIE, token, cookieOpts);

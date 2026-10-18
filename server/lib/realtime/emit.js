@@ -21,6 +21,8 @@ function toPublicSuperChat(sc) {
     soundTipAudioUrl: sc.soundTipAudioUrl || null,
     superStickerName: sc.superStickerName || null,
     superStickerEmoji: sc.superStickerEmoji || null,
+    supporterUniqueId: sc.supporterUniqueId || null,
+    monthlyRank: sc.monthlyRank || null,
     isDemo: sc.isDemo,
     createdAt: sc.createdAt.toISOString ? sc.createdAt.toISOString() : sc.createdAt,
     expiresAt: sc.expiresAt.toISOString ? sc.expiresAt.toISOString() : sc.expiresAt,

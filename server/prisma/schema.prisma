@@ -19,9 +19,25 @@ model Streamer {
   email        String   @unique
   displayName  String
   passwordHash String
+  instagramHandle String @default("")
+  youtubeUrl String @default("")
+  discordUrl String @default("")
+  superStickers String @default("[]")
   createdAt    DateTime @default(now())
 
   streams Stream[]
+}
+
+model Supporter {
+  id           String   @id @default(cuid())
+  uniqueId     String   @unique
+  email        String   @unique
+  displayName  String
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  payments  Payment[]
+  superChats SuperChat[]
 }
 
 // A single live session. Holds the active theme, tier configuration
@@ -84,6 +100,9 @@ model Payment {
   superStickerId String?
   superStickerName String?
   superStickerEmoji String?
+  superStickerAnimated Boolean @default(false)
+  supporterId String?
+  supporter Supporter? @relation(fields: [supporterId], references: [id], onDelete: SetNull)
   isDemo          Boolean   @default(false)
   createdAt       DateTime  @default(now())
   verifiedAt      DateTime?
@@ -92,6 +111,7 @@ model Payment {
 
   @@index([streamId])
   @@index([status])
+  @@index([supporterId])
 }
 
 // A rendered Super Chat. Only ever created from a VERIFIED payment (or,
@@ -120,6 +140,10 @@ model SuperChat {
   soundTipAudioUrl String?
   superStickerName String?
   superStickerEmoji String?
+  supporterId String?
+  supporter Supporter? @relation(fields: [supporterId], references: [id], onDelete: SetNull)
+  supporterUniqueId String?
+  monthlyRank Int?
 
   isDemo    Boolean  @default(false)
   isDeleted Boolean  @default(false) // moderation soft-delete
@@ -128,4 +152,5 @@ model SuperChat {
 
   @@index([streamId, createdAt])
   @@index([expiresAt])
+  @@index([supporterId])
 }

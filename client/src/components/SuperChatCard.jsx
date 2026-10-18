@@ -94,7 +94,9 @@ export default function SuperChatCard({ superChat, themeId, onExpire }) {
           <p className="sc-name" style={{ fontFamily: theme.displayFont, color: theme.palette.text }}>
             {superChat.viewerName}
             {superChat.isDemo && <span className="sc-demo-badge">Demo</span>}
+            {superChat.monthlyRank && <span className={`sc-supporter-crown rank-${superChat.monthlyRank}`}>👑 #{superChat.monthlyRank}</span>}
           </p>
+          {superChat.supporterUniqueId && <small className="sc-supporter-id">@{superChat.supporterUniqueId}</small>}
           <p className="sc-tier-label" style={{ color: theme.palette.subtext }}>
             {superChat.tierLabel}
           </p>

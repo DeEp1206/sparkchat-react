@@ -10,6 +10,7 @@ if (process.env.NODE_ENV === "production" && !process.env.JWT_SECRET) {
 }
 
 export const SESSION_COOKIE = "sparkchat_session";
+export const SUPPORTER_SESSION_COOKIE = "sparkchat_supporter_session";
 
 export function hashPassword(password) {
   return bcrypt.hash(password, 12);
@@ -44,6 +45,15 @@ export async function attachStreamer(req, _res, next) {
   const session = verifySession(token);
   if (!session) return next();
   req.streamer = await db.streamer.findUnique({ where: { id: session.streamerId } });
+  next();
+}
+
+export async function attachSupporter(req, _res, next) {
+  const token = req.cookies?.[SUPPORTER_SESSION_COOKIE];
+  if (!token) return next();
+  const session = verifySession(token);
+  if (!session?.supporterId) return next();
+  req.supporter = await db.supporter.findUnique({ where: { id: session.supporterId } });
   next();
 }
 

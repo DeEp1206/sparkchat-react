@@ -10,11 +10,10 @@ function resolveTier(amountRupees, tiers = []) {
   };
 }
 
-export default function PaymentModal({ slug, tiers, soundTips = [], superStickers = [], maxMessageLength, onClose }) {
+export default function PaymentModal({ slug, tiers, soundTips = [], superStickers = [], maxMessageLength, supporter, onClose }) {
   const [mode, setMode] = useState("superchat");
   const [stickerCategory, setStickerCategory] = useState("classic");
   const [selectedStickerId, setSelectedStickerId] = useState("");
-  const [viewerName, setViewerName] = useState("");
   const [message, setMessage] = useState("");
   const [amount, setAmount] = useState(100);
   const [soundTipId, setSoundTipId] = useState("");
@@ -39,7 +38,7 @@ export default function PaymentModal({ slug, tiers, soundTips = [], superSticker
     e.preventDefault();
     setError(null);
 
-    if (!viewerName.trim()) return setError("Enter a name to appear with your support.");
+    if (!supporter?.id) return setError("Sign in with your supporter account before sending support.");
     if (mode === "sticker" && !selectedSticker) return setError("Choose a Super Sticker first.");
     if (mode === "superchat" && amount < 1) return setError("Enter a valid amount.");
     if (message.length > maxMessageLength) return setError(`Message must be under ${maxMessageLength}-character limit.`);
@@ -48,7 +47,7 @@ export default function PaymentModal({ slug, tiers, soundTips = [], superSticker
     setStage("verifying");
     const { ok, data } = await api.post("/payments/create", {
       slug,
-      viewerName,
+      viewerName: supporter.displayName,
       message: mode === "sticker" ? "" : message,
       amountRupees: mode === "sticker" ? selectedSticker.priceRupees : amount,
       soundTipId: mode === "superchat" ? (soundTipId || null) : null,
@@ -118,10 +117,7 @@ export default function PaymentModal({ slug, tiers, soundTips = [], superSticker
               </section>
             )}
 
-            <label className="pm-field">
-              <span>Your name</span>
-              <input className="input" placeholder="Name shown with your support" value={viewerName} onChange={(e) => setViewerName(e.target.value)} maxLength={40} required />
-            </label>
+            <div className="pm-supporter-identity"><span>Supporting as</span><strong>{supporter?.displayName || "Supporter"}</strong><small>@{supporter?.uniqueId || "sign in required"}</small></div>
             {mode === "superchat" && (
               <label className="pm-field">
                 <span>Message <small>(optional)</small></span>
