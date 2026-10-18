@@ -85,11 +85,9 @@ router.patch("/me", async (req, res) => {
   res.json({ supporter: publicSupporter(supporter) });
 });
 
-// Public creator directory for the signed-in supporter home. Each stream keeps
-// its own monthly leaderboard so archived stream records never combine totals.
+// Public creator directory for the client home. Each stream keeps its own
+// monthly leaderboard so archived stream records never combine totals.
 router.get("/creators", async (req, res) => {
-  if (!req.supporter) return res.status(401).json({ error: "Not signed in" });
-
   const creators = await db.streamer.findMany({
     where: { streams: { some: {} } },
     select: {

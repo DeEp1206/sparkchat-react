@@ -124,10 +124,10 @@ export default function HomePage() {
 
       <section className="home-feature-grid" aria-label="SparkChat features">
         <article><span aria-hidden="true">✨</span><h2>Super Stickers</h2><p>Supporters send classic and animated reactions with your prices.</p></article>
-        <article><span aria-hidden="true">👑</span><h2>Monthly champions</h2><p>Recognize your top supporters across every stream.</p></article>
+        <article><span aria-hidden="true">👑</span><h2>Monthly champions</h2><p>Recognize top supporters with a separate leaderboard for each stream.</p></article>
         <article><span aria-hidden="true">🔊</span><h2>Sound tips</h2><p>Let your community trigger the sounds you choose.</p></article>
       </section>
-      <p className="home-supporter-link">Here to support a creator? <a href="/supporter/auth">Sign in as a supporter</a></p>
+      <p className="home-supporter-link"><a href="/">← Back to client home</a></p>
     </main>
   );
 }

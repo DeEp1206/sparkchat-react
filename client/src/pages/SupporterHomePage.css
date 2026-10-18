@@ -1,5 +1,8 @@
 .supporter-home-page { min-height:100vh; padding:28px; background:radial-gradient(ellipse at 50% 18%,rgba(108,111,242,.24),transparent 55%),#090910; color:#f8f8ff; }
 .supporter-home-header { display:flex; align-items:center; justify-content:space-between; }
+.supporter-home-nav { display:flex; align-items:center; gap:16px; }
+.supporter-home-nav a { color:rgba(255,255,255,.72); font-size:13px; text-decoration:none; }
+.supporter-home-nav a:hover { color:#fff; }
 .supporter-home-header button { border:1px solid rgba(255,255,255,.14); border-radius:999px; padding:8px 13px; background:rgba(255,255,255,.06); color:rgba(255,255,255,.75); cursor:pointer; }
 .supporter-home-hero { display:flex; flex-direction:column; align-items:center; width:min(100%,690px); margin:clamp(50px,12vh,120px) auto 40px; padding:clamp(26px,6vw,54px); border:1px solid rgba(255,255,255,.1); border-radius:28px; background:linear-gradient(145deg,rgba(28,27,48,.95),rgba(17,17,27,.88)); box-shadow:0 30px 100px rgba(0,0,0,.38); text-align:center; }
 .supporter-home-icon { display:grid; width:62px; height:62px; place-items:center; border:1px solid rgba(255,255,255,.12); border-radius:22px; background:rgba(108,111,242,.15); font-size:30px; }
@@ -11,7 +14,7 @@
 .supporter-home-copy { max-width:470px; margin:20px 0; color:rgba(255,255,255,.58); font-size:14px; line-height:1.6; }
 .supporter-home-highlights { display:flex; flex-wrap:wrap; justify-content:center; gap:9px; margin-top:23px; }
 .supporter-home-highlights span { padding:8px 11px; border:1px solid rgba(255,255,255,.09); border-radius:999px; color:rgba(255,255,255,.65); font-size:12px; }
-@media(max-width:520px) { .supporter-home-page { padding:20px 14px; } .supporter-home-stream-form { flex-direction:column; } .supporter-home-stream-form .btn { width:100%; } }
+@media(max-width:520px) { .supporter-home-page { padding:20px 14px; } .supporter-home-nav { align-items:flex-end; flex-direction:column; gap:8px; } .supporter-home-nav a { font-size:11px; } }
 .supporter-creators-section { width:min(100%,1180px); margin:0 auto 70px; }
 .supporter-creators-heading { display:flex; justify-content:space-between; align-items:end; gap:16px; margin:0 0 18px; }
 .supporter-creators-heading .supporter-home-eyebrow { margin:0 0 7px; }

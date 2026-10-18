@@ -17,12 +17,10 @@ export default function SupporterHomePage() {
   useEffect(() => {
     (async () => {
       const { ok, data } = await api.get("/supporters/me");
-      if (!ok) {
-        navigate("/supporter/auth?returnTo=%2Fsupporter%2Fhome", { replace: true });
-        return;
+      if (ok) {
+        setSupporter(data.supporter);
+        setDisplayName(data.supporter.displayName);
       }
-      setSupporter(data.supporter);
-      setDisplayName(data.supporter.displayName);
       const directory = await api.get("/supporters/creators");
       if (directory.ok) setCreators(directory.data.creators || []);
       else setCreatorError(directory.data?.error || "Could not load creators right now.");
@@ -32,7 +30,9 @@ export default function SupporterHomePage() {
 
   async function logout() {
     await api.del("/supporters/session");
-    navigate("/supporter/auth", { replace: true });
+    setSupporter(null);
+    setDisplayName("");
+    navigate("/", { replace: true });
   }
 
   async function saveDisplayName(e) {
@@ -56,7 +56,7 @@ export default function SupporterHomePage() {
     .map((stream) => ({ ...stream, creatorName: creator.displayName })));
 
   return <main className="supporter-home-page">
-    <header className="supporter-home-header"><a href="/" className="supporter-auth-brand">SparkChat</a>{supporter && <button type="button" onClick={logout}>Log out</button>}</header>
+    <header className="supporter-home-header"><a href="/" className="supporter-auth-brand">SparkChat</a><nav className="supporter-home-nav"><a href="/streamer">Streamer? Click here to log in as a streamer</a>{supporter ? <button type="button" onClick={logout}>Log out</button> : <a href="/supporter/auth">Supporter log in</a>}</nav></header>
     <section className="supporter-home-hero">
       <span className="supporter-home-icon" aria-hidden="true">🌟</span>
       <p className="supporter-home-eyebrow">YOUR SUPPORTER PASS</p>
@@ -67,7 +67,7 @@ export default function SupporterHomePage() {
           : <button className="supporter-edit-name" type="button" onClick={() => { setEditingName(true); setProfileMessage(""); }}>Edit display name</button>}
         {profileMessage && <small className="supporter-profile-message" role="status">{profileMessage}</small>}
       </form>}
-      <p className="supporter-home-copy">Your name and supporter ID follow you across a creator’s streams, so your monthly support is counted together.</p>
+      <p className="supporter-home-copy">{supporter ? "Your name and supporter ID follow you across a creator’s streams." : "Browse live streams and leaderboards without logging in. Sign in as a supporter when you’re ready to send support."}</p>
       <div className="supporter-live-now"><h2>Currently live</h2>{loadingCreators ? <p>Finding live streams…</p> : creatorError ? <p>{creatorError}</p> : liveStreams.length ? <div className="supporter-live-links">{liveStreams.map((stream) => <a href={`/watch/${encodeURIComponent(stream.slug)}`} key={stream.id}><span><i aria-hidden="true" />{stream.title}</span><small>{stream.creatorName} · Watch stream →</small></a>)}</div> : <p>Currently no stream is live.</p>}</div>
       <div className="supporter-home-highlights"><span>✨ Send stickers</span><span>👑 Climb monthly ranks</span><span>🎉 Support across streams</span></div>
     </section>

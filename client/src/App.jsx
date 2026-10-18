@@ -8,7 +8,8 @@ import SupporterHomePage from "./pages/SupporterHomePage.jsx";
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
+      <Route path="/" element={<SupporterHomePage />} />
+      <Route path="/streamer" element={<HomePage />} />
       <Route path="/dashboard/:streamId" element={<DashboardPage />} />
       <Route path="/watch/:slug" element={<ViewerPage />} />
       <Route path="/supporter/auth" element={<SupporterAuthPage />} />
