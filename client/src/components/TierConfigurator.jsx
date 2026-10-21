@@ -54,9 +54,11 @@ export default function TierConfigurator({ tiers, onSave, saving }) {
           <button type="button" onClick={() => removeTier(i)} className="tier-remove">
             Remove
           </button>
-          <label className="tier-message-duration">Show message text for
-            <input type="number" min={1} max={900} className="input tier-num" value={tier.messageDurationSeconds ?? 5} onChange={(e) => update(i, "messageDurationSeconds", Number(e.target.value))} aria-label="Message display seconds" />
-            sec, then keep the name and amount on screen
+          <label className="tier-message-duration">
+            <span className="tier-message-title">Message visible for</span>
+            <input type="number" min={1} max={900} className="input tier-num" value={tier.messageDurationSeconds ?? 5} onChange={(e) => update(i, "messageDurationSeconds", Number(e.target.value))} aria-label="Message visible duration in seconds" />
+            <span>seconds</span>
+            <small>After this, only the supporter name and amount remain until the tier duration ends.</small>
           </label>
         </div>
       ))}
