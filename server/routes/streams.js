@@ -45,7 +45,7 @@ router.post("/", requireAuth, rateLimitMiddleware("create-stream", { max: 20 }),
       streamerId: req.streamer.id,
       activeThemeId: DEFAULT_THEME_ID,
       tierConfig: serializeTierConfig(DEFAULT_TIERS),
-      settings: JSON.stringify({ soundEnabled: true, animationIntensity: "medium", maxMessageLength: 200, maxVisibleSuperChats: 5, maxVisibleSuperStickers: 5 }),
+      settings: JSON.stringify({ soundEnabled: true, animationIntensity: "medium", maxMessageLength: 200, maxVisibleSuperChats: 5 }),
       soundTips: previousSoundPack?.soundTips || "[]",
     },
   });

@@ -26,13 +26,10 @@ export function useStreamSocket(streamId, { playSoundTips = false, onSoundPlayba
   const [superChats, setSuperChats] = useState([]);
   const socketRef = useRef(null);
   const visibleRef = useRef([]);
-  const queueRef = useRef({ chats: [], stickers: [] });
+  const queueRef = useRef([]);
   const settingsRef = useRef(null);
 
-  const categoryOf = (sc) => sc.superStickerEmoji ? "stickers" : "chats";
-  const settingKeyOf = (category) => category === "stickers" ? "maxVisibleSuperStickers" : "maxVisibleSuperChats";
-  const maxVisible = (category) => Math.max(1, Math.min(10, Number(settingsRef.current?.[settingKeyOf(category)]) || 5));
-  const countVisible = (items, category) => items.filter((sc) => categoryOf(sc) === category).length;
+  const maxVisible = () => Math.max(1, Math.min(10, Number(settingsRef.current?.maxVisibleSuperChats) || 5));
 
   const playSoundTip = (sc) => {
     if (!playSoundTips || !sc.soundTipAudioUrl) return;
@@ -55,12 +52,10 @@ export function useStreamSocket(streamId, { playSoundTips = false, onSoundPlayba
 
   const promoteQueuedItems = (visible = visibleRef.current) => {
     const next = [...visible];
-    for (const category of ["chats", "stickers"]) {
-      while (countVisible(next, category) < maxVisible(category) && queueRef.current[category].length) {
-        const promoted = activateQueuedChat(queueRef.current[category].shift());
-        next.push(promoted);
-        playSoundTip(promoted);
-      }
+    while (next.length < maxVisible() && queueRef.current.length) {
+      const promoted = activateQueuedChat(queueRef.current.shift());
+      next.push(promoted);
+      playSoundTip(promoted);
     }
     next.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
     visibleRef.current = next;
@@ -71,28 +66,23 @@ export function useStreamSocket(streamId, { playSoundTips = false, onSoundPlayba
     settingsRef.current = settings;
     setSettings(settings);
     let visible = [...visibleRef.current];
-    for (const category of ["chats", "stickers"]) {
-      const categoryItems = visible.filter((sc) => categoryOf(sc) === category);
-      const deferred = categoryItems.slice(maxVisible(category));
-      if (deferred.length) {
-        const deferredIds = new Set(deferred.map((sc) => sc.id));
-        visible = visible.filter((sc) => !deferredIds.has(sc.id));
-        queueRef.current[category] = [...deferred, ...queueRef.current[category]];
-      }
+    const deferred = visible.slice(maxVisible());
+    if (deferred.length) {
+      visible = visible.slice(0, maxVisible());
+      queueRef.current = [...deferred, ...queueRef.current];
     }
     promoteQueuedItems(visible);
   };
 
   const receiveSuperChat = (sc) => {
-    const category = categoryOf(sc);
-    if (countVisible(visibleRef.current, category) < maxVisible(category)) {
+    if (visibleRef.current.length < maxVisible()) {
       const visible = [...visibleRef.current, sc];
       visible.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
       visibleRef.current = visible;
       setSuperChats(visible);
       playSoundTip(sc);
     } else {
-      queueRef.current[category].push(sc);
+      queueRef.current.push(sc);
     }
   };
 
@@ -116,22 +106,15 @@ export function useStreamSocket(streamId, { playSoundTips = false, onSoundPlayba
       setSettings(payload.settings);
       setStatus(payload.status);
       const ordered = [...payload.activeSuperChats].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-      visibleRef.current = [];
-      queueRef.current = { chats: [], stickers: [] };
-      for (const sc of ordered) {
-        const category = categoryOf(sc);
-        if (countVisible(visibleRef.current, category) < maxVisible(category)) visibleRef.current.push(sc);
-        else queueRef.current[category].push(sc);
-      }
+      visibleRef.current = ordered.slice(0, maxVisible());
+      queueRef.current = ordered.slice(maxVisible());
       setSuperChats(visibleRef.current);
     });
 
     socket.on(RT_EVENTS.SUPERCHAT_NEW, receiveSuperChat);
 
     socket.on(RT_EVENTS.SUPERCHAT_DELETED, ({ id }) => {
-      for (const category of ["chats", "stickers"]) {
-        queueRef.current[category] = queueRef.current[category].filter((sc) => sc.id !== id);
-      }
+      queueRef.current = queueRef.current.filter((sc) => sc.id !== id);
       promoteQueuedItems(visibleRef.current.filter((sc) => sc.id !== id));
     });
 

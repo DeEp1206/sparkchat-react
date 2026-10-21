@@ -298,7 +298,7 @@ function SettingsForm({ streamId, initial }) {
         />
       </label>
       <label className="settings-row">
-        <span>Super Chats visible at once</span>
+        <span>Cards visible at once (Chats + Stickers)</span>
         <select
           className="input settings-select"
           value={settings.maxVisibleSuperChats ?? 5}
@@ -307,17 +307,7 @@ function SettingsForm({ streamId, initial }) {
           {Array.from({ length: 10 }, (_, i) => i + 1).map((count) => <option key={count} value={count}>{count}</option>)}
         </select>
       </label>
-      <label className="settings-row">
-        <span>Super Stickers visible at once</span>
-        <select
-          className="input settings-select"
-          value={settings.maxVisibleSuperStickers ?? 5}
-          onChange={(e) => setSettings((s) => ({ ...s, maxVisibleSuperStickers: Number(e.target.value) }))}
-        >
-          {Array.from({ length: 10 }, (_, i) => i + 1).map((count) => <option key={count} value={count}>{count}</option>)}
-        </select>
-      </label>
-      <p className="settings-help">Chats and stickers have separate limits and queues, so both can appear at the same time. Each queue advances when one of its own items finishes.</p>
+      <p className="settings-help">Super Chats and Super Stickers share this limit and one queue. The next card appears when any visible card finishes.</p>
       <button onClick={save} disabled={saving} className="btn btn-primary">
         {saving ? "Saving…" : "Save settings"}
       </button>
