@@ -147,8 +147,11 @@ export default function SuperChatCard({ superChat, themeId, onExpire }) {
         </p>
       )}
 
-      <div className="sc-progress-track">
-        <div className="sc-progress-fill" style={{ width: `${progress * 100}%`, background: superChat.tierColor }} />
+      <div className="sc-timer" aria-label={`${Math.ceil(Math.max(0, remainingMs) / 1000)} seconds remaining`}>
+        <div className="sc-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+          <div className="sc-progress-fill" style={{ width: `${progress * 100}%`, background: superChat.tierColor }} />
+        </div>
+        <span className="sc-timer-seconds">{Math.ceil(Math.max(0, remainingMs) / 1000)}s</span>
       </div>
     </div>
   );
