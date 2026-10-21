@@ -21,7 +21,7 @@ export default function StreamOverlayPage() {
 
   useEffect(() => {
     const previousBodyBackground = document.body.style.background;
-    document.body.style.background = "transparent";
+    document.body.style.background = "#000";
     return () => { document.body.style.background = previousBodyBackground; };
   }, []);
 
