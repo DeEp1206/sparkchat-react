@@ -1,12 +1,12 @@
 import { tierConfigSchema } from "./validation.js";
 
 export const DEFAULT_TIERS = [
-  { id: "supporter", label: "Supporter", min: 1, max: 39, color: "#4d8dff", durationSeconds: 10, animationIntensity: "low" },
-  { id: "booster", label: "Booster", min: 40, max: 99, color: "#39d0d8", durationSeconds: 20, animationIntensity: "low" },
-  { id: "spark", label: "Spark", min: 100, max: 199, color: "#f24fb0", durationSeconds: 30, animationIntensity: "medium" },
-  { id: "blaze", label: "Blaze", min: 200, max: 399, color: "#ff4d4d", durationSeconds: 40, animationIntensity: "medium" },
-  { id: "inferno", label: "Inferno", min: 400, max: 699, color: "#ff9a3d", durationSeconds: 45, animationIntensity: "high" },
-  { id: "legendary", label: "Legendary", min: 700, max: 1_000_000, color: "#ffd23d", durationSeconds: 60, animationIntensity: "high" },
+  { id: "supporter", label: "Supporter", min: 1, max: 39, color: "#4d8dff", durationSeconds: 10, messageDurationSeconds: 5, animationIntensity: "low" },
+  { id: "booster", label: "Booster", min: 40, max: 99, color: "#39d0d8", durationSeconds: 20, messageDurationSeconds: 5, animationIntensity: "low" },
+  { id: "spark", label: "Spark", min: 100, max: 199, color: "#f24fb0", durationSeconds: 30, messageDurationSeconds: 5, animationIntensity: "medium" },
+  { id: "blaze", label: "Blaze", min: 200, max: 399, color: "#ff4d4d", durationSeconds: 40, messageDurationSeconds: 5, animationIntensity: "medium" },
+  { id: "inferno", label: "Inferno", min: 400, max: 699, color: "#ff9a3d", durationSeconds: 45, messageDurationSeconds: 5, animationIntensity: "high" },
+  { id: "legendary", label: "Legendary", min: 700, max: 1_000_000, color: "#ffd23d", durationSeconds: 60, messageDurationSeconds: 5, animationIntensity: "high" },
 ];
 
 /**

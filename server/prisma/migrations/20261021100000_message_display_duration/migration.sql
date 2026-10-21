@@ -1,0 +1,1 @@
+ALTER TABLE "SuperChat" ADD COLUMN "messageDurationSeconds" INTEGER NOT NULL DEFAULT 5;

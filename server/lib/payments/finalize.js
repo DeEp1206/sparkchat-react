@@ -80,6 +80,7 @@ export async function finalizeVerifiedPayment(providerOrderId) {
         tierLabel: tier.label,
         tierColor: tier.color,
         durationSeconds,
+        messageDurationSeconds: payment.superStickerId ? 0 : tier.messageDurationSeconds,
         animationIntensity: tier.animationIntensity,
         soundTipName: payment.soundTipName,
         soundTipAudioUrl: payment.soundTipAudioUrl,

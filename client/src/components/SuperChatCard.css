@@ -36,8 +36,15 @@
 }
 
 .sc-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
 }
+
+.sc-identity-copy { min-width:0; }
+.sc-avatar,.sc-theme-mark { display:grid; flex:0 0 36px; width:36px; height:36px; place-items:center; border:2px solid rgba(255,255,255,.28); border-radius:50%; background:linear-gradient(145deg,#5366a6,#9a56a4); color:#fff; font-size:16px; font-weight:800; }
+.sc-theme-mark { border-radius:8px; border-color:rgba(0,0,0,.55); background:var(--sc-tier-color); color:#17130b; font-size:21px; }
 
 .sc-name {
   margin: 0;
@@ -175,3 +182,47 @@
 .sc-anim-fadeout {
   animation: fade-out 400ms ease-in forwards;
 }
+
+/* A compact creator-friendly banner remains after the message text times out. */
+.sc-compact { padding:8px 12px; border-radius:12px; }
+.sc-compact .sc-header { align-items:center; }
+.sc-compact .sc-avatar,.sc-compact .sc-theme-mark { width:32px; height:32px; flex-basis:32px; font-size:15px; }
+.sc-compact .sc-name { font-size:15px; }
+.sc-compact .sc-avatar,.sc-compact .sc-theme-mark { display:none; }
+.sc-compact .sc-supporter-id,.sc-compact .sc-tier-label { display:none; }
+.sc-compact .sc-amount { padding:3px 10px; font-size:13px; }
+.sc-compact .sc-progress-track { display:none; }
+
+/* Original medium-size game-inspired frames. */
+.sc-game-card { width:100%; max-width:460px; min-height:78px; padding:10px 14px 12px; border:3px solid #272016; border-radius:12px; color:#fff; box-shadow:0 8px 22px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.14); }
+.sc-game-card .sc-header { align-items:center; gap:10px; }
+.sc-game-card .sc-name { font-size:16px; font-weight:800; letter-spacing:.02em; }
+.sc-game-card .sc-supporter-id { color:rgba(255,255,255,.7); }
+.sc-game-card .sc-tier-label { font-size:11px; font-weight:700; }
+.sc-game-card .sc-amount { min-width:64px; padding:6px 10px; border:1px solid rgba(0,0,0,.45); border-radius:5px; background:rgba(0,0,0,.27)!important; color:#fff!important; text-align:center; font-size:15px; }
+.sc-game-overline { position:relative; z-index:1; display:flex; justify-content:center; align-items:center; gap:8px; margin:-4px 0 7px; font-size:9px; font-weight:900; letter-spacing:.14em; text-shadow:0 1px 2px #000; }
+.sc-game-overline span { color:var(--sc-tier-color); }
+.sc-game-card .sc-message { margin:6px 0 0 46px; font-size:13px; font-weight:700; line-height:1.35; text-shadow:0 1px 2px rgba(0,0,0,.4); }
+.sc-game-card .sc-super-sticker { margin-top:8px; }
+.sc-game-card .sc-progress-track { display:none; }
+.sc-game-card.sc-compact { min-height:56px; padding:8px 12px; }
+.sc-game-card.sc-compact .sc-game-overline { display:none; }
+.sc-game-card.sc-compact .sc-header { min-height:34px; }
+.sc-game-card.sc-compact .sc-theme-mark { width:32px; height:32px; flex-basis:32px; }
+
+.sc-game-block { border-color:#392109; background:linear-gradient(180deg,#e6b842 0 17%,#87521c 17% 25%,#67421d 25% 100%); box-shadow:0 0 0 2px #1b1209,0 8px 22px rgba(0,0,0,.42),inset 0 0 0 2px rgba(255,225,128,.4); }
+.sc-game-block::before { content:""; position:absolute; inset:0 0 auto; height:5px; background:repeating-linear-gradient(90deg,#f8d56a 0 10px,#9a661e 10px 16px); }
+.sc-game-block .sc-game-overline { color:#fff1ad; }
+.sc-game-block .sc-theme-mark { border-radius:2px; background:linear-gradient(145deg,#f6d566,#b98219); }
+.sc-game-block .sc-name { text-shadow:1px 2px #40250d; }
+.sc-game-battle { border-color:#292b1c; background:linear-gradient(110deg,#22291f,#4a3a22 48%,#20241d); box-shadow:0 0 0 2px #11150f,0 8px 22px rgba(0,0,0,.45),inset 4px 0 #d49532; }
+.sc-game-battle .sc-game-overline { color:#ffc568; }
+.sc-game-battle .sc-theme-mark { border-radius:5px; background:linear-gradient(145deg,#bd8c36,#55522c); }
+.sc-game-racing { border-color:#280e30; border-radius:8px 20px 8px 20px; background:linear-gradient(110deg,#25162d,#5d1b52 58%,#1a2539); box-shadow:0 0 0 2px #150d1b,0 8px 22px rgba(0,0,0,.45),inset 0 -4px #fa5b43; }
+.sc-game-racing .sc-game-overline { color:#ffb4d9; }
+.sc-game-racing .sc-theme-mark { transform:skew(-8deg); border-radius:5px; background:linear-gradient(145deg,#ed5c91,#e88843); }
+.sc-game-fantasy { border-color:#38265c; border-radius:16px 5px 16px 5px; background:linear-gradient(115deg,#221a39,#48305e 58%,#18233b); box-shadow:0 0 0 2px #120e20,0 8px 22px rgba(0,0,0,.45),inset 0 0 18px rgba(197,153,255,.2); }
+.sc-game-fantasy .sc-game-overline { color:#e0c3ff; }
+.sc-game-fantasy .sc-theme-mark { border-radius:50%; background:radial-gradient(circle,#d9b2ff,#70459d); color:#fff; }
+
+@media(max-width:480px) { .sc-game-card { max-width:100%; padding:9px 10px; } .sc-game-card .sc-name { font-size:14px; } .sc-game-card .sc-message { margin-left:0; } }

@@ -13,7 +13,7 @@ export default function TierConfigurator({ tiers, onSave, saving }) {
     const lastMax = draft.length ? draft[draft.length - 1].max : 0;
     setDraft((prev) => [
       ...prev,
-      { id: `tier-${Date.now()}`, label: "New tier", min: lastMax + 1, max: lastMax + 50, color: "#8b8ffa", durationSeconds: 20, animationIntensity: "medium" },
+      { id: `tier-${Date.now()}`, label: "New tier", min: lastMax + 1, max: lastMax + 50, color: "#8b8ffa", durationSeconds: 20, messageDurationSeconds: 5, animationIntensity: "medium" },
     ]);
   }
 
@@ -54,6 +54,10 @@ export default function TierConfigurator({ tiers, onSave, saving }) {
           <button type="button" onClick={() => removeTier(i)} className="tier-remove">
             Remove
           </button>
+          <label className="tier-message-duration">Show message text for
+            <input type="number" min={1} max={900} className="input tier-num" value={tier.messageDurationSeconds ?? 5} onChange={(e) => update(i, "messageDurationSeconds", Number(e.target.value))} aria-label="Message display seconds" />
+            sec, then keep the name and amount on screen
+          </label>
         </div>
       ))}
 
@@ -67,8 +71,8 @@ export default function TierConfigurator({ tiers, onSave, saving }) {
       </div>
       {error && <p className="tier-error">{error}</p>}
       <p className="tier-hint">
-        Tiers must be non-overlapping. Changing tiers only affects future Super Chats — anything already on screen keeps its
-        original tier, color, and duration.
+        Tiers must be non-overlapping. Message text hides after its display time; the name and amount stay until the tier duration ends.
+        Changes only affect future Super Chats.
       </p>
     </div>
   );

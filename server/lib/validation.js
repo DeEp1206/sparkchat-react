@@ -68,6 +68,7 @@ export const tierSchema = z.object({
   max: z.number().int().min(1),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   durationSeconds: z.number().int().min(5).max(900),
+  messageDurationSeconds: z.number().int().min(1).max(900).default(5),
   animationIntensity: z.enum(["low", "medium", "high"]),
 });
 

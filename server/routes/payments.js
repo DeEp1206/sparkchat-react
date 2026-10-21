@@ -76,7 +76,7 @@ router.post("/create", rateLimitMiddleware("payment-create", { max: 15 }), async
     paymentId: payment.id,
     providerOrderId: order.providerOrderId,
     clientPayload: order.clientPayload,
-    preview: { tierId: tier.id, tierLabel: tier.label, tierColor: tier.color, durationSeconds: tier.durationSeconds },
+    preview: { tierId: tier.id, tierLabel: tier.label, tierColor: tier.color, durationSeconds: tier.durationSeconds, messageDurationSeconds: tier.messageDurationSeconds },
   });
 });
 

@@ -30,6 +30,8 @@ export const THEMES = [
     particles: "pixels",
     glowIntensity: "none",
     textureCss: "repeating-linear-gradient(0deg, rgba(0,0,0,0.15) 0 4px, transparent 4px 8px), repeating-linear-gradient(90deg, rgba(0,0,0,0.15) 0 4px, transparent 4px 8px)",
+    cardStyle: "block",
+    mark: "⛏",
   },
   {
     id: "bgmi-inspired",
@@ -43,6 +45,8 @@ export const THEMES = [
     entrance: "slide-in",
     particles: "none",
     glowIntensity: "soft",
+    cardStyle: "battle",
+    mark: "⚡",
   },
   {
     id: "neon",
@@ -85,6 +89,21 @@ export const THEMES = [
     glowIntensity: "soft",
   },
   {
+    id: "fantasy-inspired",
+    name: "Arcane Realm",
+    description: "A fantasy quest look with glowing runes and jewel tones.",
+    palette: { bg: "#100d1c", surface: "linear-gradient(135deg, #30204c, #151326)", text: "#fff4d6", subtext: "#d5b5ff", border: "#c59aff66", glow: "#b77cff" },
+    displayFont: "'Cinzel', 'Georgia', serif",
+    bodyFont: "'Inter', sans-serif",
+    corners: "sharp",
+    surface: "gradient",
+    entrance: "rise-in",
+    particles: "sparkles",
+    glowIntensity: "soft",
+    cardStyle: "fantasy",
+    mark: "✦",
+  },
+  {
     id: "gta-inspired",
     name: "Vice Grid",
     description: "Retro sunset-city palette with bold graphic type.",
@@ -96,6 +115,8 @@ export const THEMES = [
     entrance: "slide-in",
     particles: "none",
     glowIntensity: "soft",
+    cardStyle: "racing",
+    mark: "🏁",
   },
   {
     id: "minimal",

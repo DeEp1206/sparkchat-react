@@ -16,6 +16,7 @@ function toPublicSuperChat(sc) {
     tierLabel: sc.tierLabel,
     tierColor: sc.tierColor,
     durationSeconds: sc.durationSeconds,
+    messageDurationSeconds: sc.messageDurationSeconds ?? 5,
     animationIntensity: sc.animationIntensity || "medium",
     soundTipName: sc.soundTipName || null,
     soundTipAudioUrl: sc.soundTipAudioUrl || null,

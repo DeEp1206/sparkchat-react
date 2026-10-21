@@ -6,7 +6,7 @@ import "./PaymentModal.css";
 function resolveTier(amountRupees, tiers = []) {
   const sorted = [...tiers].sort((a, b) => a.min - b.min);
   return sorted.find((tier) => amountRupees >= tier.min && amountRupees <= tier.max) || sorted[sorted.length - 1] || {
-    label: "Supporter", color: "#8b8ffa", durationSeconds: 10,
+    label: "Supporter", color: "#8b8ffa", durationSeconds: 10, messageDurationSeconds: 5,
   };
 }
 
@@ -137,7 +137,7 @@ export default function PaymentModal({ slug, tiers, soundTips = [], superSticker
             <div className="pm-order-summary">
               {mode === "sticker"
                 ? <span className="pm-summary-sticker">{selectedSticker ? `${selectedSticker.emoji} ${selectedSticker.name} · ${selectedSticker.animated ? 50 : 30}s on screen` : "Choose a sticker · Classic 30s / Animated 50s"}</span>
-                : <span>{previewTier.label} · {previewTier.durationSeconds}s on screen</span>}
+                : <span>{previewTier.messageDurationSeconds ?? 5}s message · name stays for {previewTier.durationSeconds}s</span>}
               <strong>₹{totalAmount || "—"}</strong>
             </div>
             {error && <p className="pm-error">{error}</p>}

@@ -31,6 +31,9 @@ export default function SuperChatCard({ superChat, themeId, onExpire }) {
   const theme = useMemo(() => getTheme(mountedThemeId), [mountedThemeId]);
 
   const [remainingMs, setRemainingMs] = useState(() => new Date(superChat.expiresAt).getTime() - Date.now());
+  const messageDisplaySeconds = superChat.messageDurationSeconds ?? superChat.durationSeconds;
+  const initialMessageEnd = new Date(superChat.createdAt).getTime() + messageDisplaySeconds * 1000;
+  const [messageVisible, setMessageVisible] = useState(() => Boolean(superChat.message) && Date.now() < initialMessageEnd);
   const intervalRef = useRef(null);
   const timeoutRef = useRef(null);
 
@@ -54,17 +57,32 @@ export default function SuperChatCard({ superChat, themeId, onExpire }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [superChat.id, superChat.expiresAt]);
 
+  useEffect(() => {
+    if (!superChat.message) return undefined;
+    const createdAt = new Date(superChat.createdAt).getTime();
+    const messageEndsAt = createdAt + messageDisplaySeconds * 1000;
+    const msLeft = Math.max(0, messageEndsAt - Date.now());
+    if (msLeft === 0) {
+      setMessageVisible(false);
+      return undefined;
+    }
+    const timeout = setTimeout(() => setMessageVisible(false), msLeft);
+    return () => clearTimeout(timeout);
+  }, [superChat.id, superChat.createdAt, superChat.message, messageDisplaySeconds]);
+
   const totalMs = superChat.durationSeconds * 1000;
   const progress = Math.max(0, Math.min(1, remainingMs / totalMs));
   const isExiting = remainingMs <= 0;
+  const isCompact = Boolean(superChat.message) && !messageVisible;
 
   const intensityScale = INTENSITY_SCALE[superChat.animationIntensity] ?? 1;
   const baseGlowPx = theme.glowIntensity === "strong" ? 32 : theme.glowIntensity === "soft" ? 16 : 0;
 
   const cardStyle = {
-    background: theme.palette.surface,
-    borderColor: theme.palette.border,
+    background: theme.cardStyle ? undefined : theme.palette.surface,
+    borderColor: theme.cardStyle ? undefined : theme.palette.border,
     fontFamily: theme.bodyFont,
+    "--sc-tier-color": superChat.tierColor,
     boxShadow:
       baseGlowPx === 0
         ? undefined
@@ -79,6 +97,8 @@ export default function SuperChatCard({ superChat, themeId, onExpire }) {
         "sc-card",
         CORNER_CLASS[theme.corners],
         theme.surface === "glass" ? "sc-glass" : "",
+        theme.cardStyle ? `sc-game-card sc-game-${theme.cardStyle}` : "",
+        isCompact ? "sc-compact" : "",
         ENTRANCE_CLASS[theme.entrance],
         isExiting ? "sc-anim-fadeout" : "",
       ].join(" ")}
@@ -89,17 +109,22 @@ export default function SuperChatCard({ superChat, themeId, onExpire }) {
       {theme.textureCss && <div className="sc-texture" style={{ backgroundImage: theme.textureCss }} />}
       <Particles style={theme.particles} color={superChat.tierColor} intensity={superChat.animationIntensity} />
 
+      {theme.cardStyle && <div className="sc-game-overline"><span>✦</span> SUPERCHAT <span>✦</span></div>}
+
       <div className="sc-header">
         <div className="sc-identity">
-          <p className="sc-name" style={{ fontFamily: theme.displayFont, color: theme.palette.text }}>
-            {superChat.viewerName}
-            {superChat.isDemo && <span className="sc-demo-badge">Demo</span>}
-            {superChat.monthlyRank && <span className={`sc-supporter-crown rank-${superChat.monthlyRank}`}>👑 #{superChat.monthlyRank}</span>}
-          </p>
-          {superChat.supporterUniqueId && <small className="sc-supporter-id">@{superChat.supporterUniqueId}</small>}
-          <p className="sc-tier-label" style={{ color: theme.palette.subtext }}>
-            {superChat.tierLabel}
-          </p>
+          {theme.cardStyle
+            ? <span className="sc-theme-mark" aria-hidden="true">{theme.mark}</span>
+            : <span className="sc-avatar" aria-hidden="true">{(superChat.viewerName || "?").slice(0, 1).toUpperCase()}</span>}
+          <div className="sc-identity-copy">
+            <p className="sc-name" style={{ fontFamily: theme.displayFont, color: theme.palette.text }}>
+              {superChat.viewerName}
+              {superChat.isDemo && <span className="sc-demo-badge">Demo</span>}
+              {superChat.monthlyRank && <span className={`sc-supporter-crown rank-${superChat.monthlyRank}`}>👑 #{superChat.monthlyRank}</span>}
+            </p>
+            {superChat.supporterUniqueId && <small className="sc-supporter-id">@{superChat.supporterUniqueId}</small>}
+            <p className="sc-tier-label" style={{ color: theme.palette.subtext }}>{superChat.tierLabel}</p>
+          </div>
         </div>
         <div
           className="sc-amount"
@@ -116,7 +141,7 @@ export default function SuperChatCard({ superChat, themeId, onExpire }) {
         </div>
       )}
 
-      {superChat.message && (
+      {superChat.message && messageVisible && (
         <p className="sc-message" style={{ color: theme.palette.text }}>
           {superChat.message}
         </p>

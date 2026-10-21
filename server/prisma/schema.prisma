@@ -135,6 +135,7 @@ model SuperChat {
   tierLabel       String
   tierColor       String
   durationSeconds Int
+  messageDurationSeconds Int @default(5)
   animationIntensity String @default("medium") // "low" | "medium" | "high" — snapshot of the tier's configured intensity
   soundTipName String?
   soundTipAudioUrl String?

@@ -101,6 +101,7 @@ io.on("connection", (socket) => {
           tierLabel: sc.tierLabel,
           tierColor: sc.tierColor,
           durationSeconds: sc.durationSeconds,
+          messageDurationSeconds: sc.messageDurationSeconds ?? 5,
           animationIntensity: sc.animationIntensity,
           soundTipName: sc.soundTipName || null,
           soundTipAudioUrl: sc.soundTipAudioUrl || null,
