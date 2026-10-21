@@ -134,8 +134,9 @@
   bottom:0;
   height:100%;
   border-radius:0;
-  background:linear-gradient(90deg,rgba(255,255,255,.24),rgba(255,251,208,.09));
-  box-shadow:inset 0 0 24px rgba(255,255,255,.08);
+  background:var(--sc-tier-color);
+  opacity:.18;
+  box-shadow:inset 0 0 18px var(--sc-tier-color);
   transition:width 200ms linear;
 }
 .sc-header,.sc-game-overline,.sc-super-sticker,.sc-message { z-index:1; }
