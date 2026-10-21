@@ -94,6 +94,7 @@ export default function DashboardPage() {
   if (!stream) return <main className="dash-loading">Loading dashboard…</main>;
 
   const viewerUrl = `${window.location.origin}/watch/${stream.slug}`;
+  const overlayUrl = `${window.location.origin}/overlay/${stream.slug}`;
 
   return (
     <main className="dashboard container">
@@ -114,7 +115,7 @@ export default function DashboardPage() {
       </header>
       {soundPlaybackMessage && <p className="dash-sound-message" role="status">{soundPlaybackMessage}</p>}
 
-      <QRShare viewerUrl={viewerUrl} />
+      <QRShare viewerUrl={viewerUrl} overlayUrl={overlayUrl} />
 
       <nav className="dash-tabs">
         {TABS.map((t) => (
@@ -143,8 +144,6 @@ export default function DashboardPage() {
 
         {/* Live preview — exactly what viewers currently see, driven by the same socket state. */}
         <aside className="dash-preview">
-          <p className="dash-preview-label">Live preview</p>
-          {superChats.length === 0 && <p className="dash-preview-empty">No active Super Chats right now.</p>}
           {superChats.map((sc) => (
             <SuperChatCard key={sc.id} superChat={sc} themeId={themeId || stream.activeThemeId} onExpire={expireLocally} />
           ))}
