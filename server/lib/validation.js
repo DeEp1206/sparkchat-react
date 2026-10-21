@@ -92,6 +92,7 @@ export const streamSettingsSchema = z.object({
   animationIntensity: z.enum(["low", "medium", "high"]),
   maxMessageLength: z.number().int().min(20).max(MESSAGE_MAX_LENGTH),
   maxVisibleSuperChats: z.number().int().min(1).max(10).default(5),
+  maxVisibleSuperStickers: z.number().int().min(1).max(10).default(5),
 });
 
 export function parseStreamSettings(settingsJson) {
