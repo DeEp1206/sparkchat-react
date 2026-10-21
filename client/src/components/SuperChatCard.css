@@ -125,25 +125,20 @@
   word-break: break-word;
 }
 
-.sc-progress-track {
-  position: relative;
-  height: 3px;
-  width: 100%;
-  border-radius: inherit;
-  background: rgba(255, 255, 255, 0.16);
-  overflow: hidden;
-}
-
+.sc-timer { position:absolute; z-index:0; inset:0; margin:0; pointer-events:none; border-radius:inherit; overflow:hidden; }
+.sc-progress-track { position:absolute; inset:0; width:100%; height:100%; background:transparent; }
 .sc-progress-fill {
-  position: relative;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--sc-tier-color), #fffbd0);
-  box-shadow: 0 0 9px #fff8b0;
-  transition: width 200ms linear;
+  position:absolute;
+  top:0;
+  right:0;
+  bottom:0;
+  height:100%;
+  border-radius:0;
+  background:linear-gradient(90deg,rgba(255,255,255,.24),rgba(255,251,208,.09));
+  box-shadow:inset 0 0 24px rgba(255,255,255,.08);
+  transition:width 200ms linear;
 }
-
-.sc-timer { position:absolute; z-index:2; left:0; right:0; bottom:0; margin:0; }
+.sc-header,.sc-game-overline,.sc-super-sticker,.sc-message { z-index:1; }
 
 .sc-particles {
   position: absolute;
