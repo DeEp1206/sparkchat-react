@@ -9,6 +9,7 @@ import { db } from "./lib/db.js";
 import { attachStreamer, attachSupporter } from "./lib/auth.js";
 import { RT_EVENTS, streamRoom } from "./lib/realtime/events.js";
 import { setIO } from "./lib/realtime/emit.js";
+import { parseStreamSettings } from "./lib/validation.js";
 
 import authRoutes from "./routes/auth.js";
 import streamRoutes from "./routes/streams.js";
@@ -91,7 +92,7 @@ io.on("connection", (socket) => {
         streamId,
         activeThemeId: stream.activeThemeId,
         status: stream.status,
-        settings: JSON.parse(stream.settings),
+        settings: parseStreamSettings(stream.settings),
         activeSuperChats: active.map((sc) => ({
           id: sc.id,
           viewerName: sc.viewerName,

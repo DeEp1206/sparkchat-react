@@ -24,7 +24,7 @@ async function main() {
       streamerId: streamer.id,
       activeThemeId: DEFAULT_THEME_ID,
       tierConfig: JSON.stringify(DEFAULT_TIERS),
-      settings: JSON.stringify({ soundEnabled: true, animationIntensity: "medium", maxMessageLength: 200 }),
+      settings: JSON.stringify({ soundEnabled: true, animationIntensity: "medium", maxMessageLength: 200, maxVisibleSuperChats: 5 }),
     },
   });
 

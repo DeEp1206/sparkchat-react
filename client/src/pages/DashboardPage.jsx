@@ -297,6 +297,17 @@ function SettingsForm({ streamId, initial }) {
           onChange={(e) => setSettings((s) => ({ ...s, maxMessageLength: Number(e.target.value) }))}
         />
       </label>
+      <label className="settings-row">
+        <span>Super Chats visible at once</span>
+        <select
+          className="input settings-select"
+          value={settings.maxVisibleSuperChats ?? 5}
+          onChange={(e) => setSettings((s) => ({ ...s, maxVisibleSuperChats: Number(e.target.value) }))}
+        >
+          {Array.from({ length: 10 }, (_, i) => i + 1).map((count) => <option key={count} value={count}>{count}</option>)}
+        </select>
+      </label>
+      <p className="settings-help">Extra Super Chats wait in order and appear as soon as a visible one finishes.</p>
       <button onClick={save} disabled={saving} className="btn btn-primary">
         {saving ? "Saving…" : "Save settings"}
       </button>

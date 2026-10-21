@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { Router } from "express";
 import { db } from "../lib/db.js";
 import { requireAuth, assertStreamOwnership } from "../lib/auth.js";
-import { createStreamSchema, tierConfigSchema, streamSettingsSchema, themeUpdateSchema, soundTipsSchema, streamerProfileSchema, superStickersSchema } from "../lib/validation.js";
+import { createStreamSchema, tierConfigSchema, streamSettingsSchema, parseStreamSettings, themeUpdateSchema, soundTipsSchema, streamerProfileSchema, superStickersSchema } from "../lib/validation.js";
 import { serializeTierConfig, parseTierConfig, DEFAULT_TIERS } from "../lib/tiers.js";
 import { DEFAULT_THEME_ID, THEME_MAP } from "../lib/themeEngine/themes.js";
 import { emitThemeChanged, emitTiersUpdated, emitSettingsUpdated, emitStreamEnded } from "../lib/realtime/emit.js";
@@ -45,7 +45,7 @@ router.post("/", requireAuth, rateLimitMiddleware("create-stream", { max: 20 }),
       streamerId: req.streamer.id,
       activeThemeId: DEFAULT_THEME_ID,
       tierConfig: serializeTierConfig(DEFAULT_TIERS),
-      settings: JSON.stringify({ soundEnabled: true, animationIntensity: "medium", maxMessageLength: 200 }),
+      settings: JSON.stringify({ soundEnabled: true, animationIntensity: "medium", maxMessageLength: 200, maxVisibleSuperChats: 5 }),
       soundTips: previousSoundPack?.soundTips || "[]",
     },
   });
@@ -71,7 +71,7 @@ router.get("/public/:slug/tiers", async (req, res) => {
   });
   if (!stream) return res.status(404).json({ error: "Stream not found" });
   const streamer = await db.streamer.findUnique({ where: { id: stream.streamerId }, select: { superStickers: true } });
-  res.json({ tiers: parseTierConfig(stream.tierConfig), settings: JSON.parse(stream.settings), soundTips: JSON.parse(stream.soundTips || "[]"), superStickers: JSON.parse(streamer?.superStickers || "[]"), status: stream.status });
+  res.json({ tiers: parseTierConfig(stream.tierConfig), settings: parseStreamSettings(stream.settings), soundTips: JSON.parse(stream.soundTips || "[]"), superStickers: JSON.parse(streamer?.superStickers || "[]"), status: stream.status });
 });
 
 router.get("/public/:slug/leaderboard/monthly", async (req, res) => {
@@ -110,7 +110,7 @@ router.get("/:streamId", requireAuth, async (req, res) => {
   const stream = await assertStreamOwnership(req.params.streamId, req.streamer.id);
   if (!stream) return res.status(404).json({ error: "Not found" });
   const streamer = await db.streamer.findUnique({ where: { id: req.streamer.id }, select: { instagramHandle: true, youtubeUrl: true, discordUrl: true, superStickers: true } });
-  res.json({ stream: { ...stream, tierConfig: parseTierConfig(stream.tierConfig), settings: JSON.parse(stream.settings), soundTips: JSON.parse(stream.soundTips || "[]"), socialLinks: { instagramHandle: streamer.instagramHandle, youtubeUrl: streamer.youtubeUrl, discordUrl: streamer.discordUrl }, superStickers: JSON.parse(streamer.superStickers || "[]") } });
+  res.json({ stream: { ...stream, tierConfig: parseTierConfig(stream.tierConfig), settings: parseStreamSettings(stream.settings), soundTips: JSON.parse(stream.soundTips || "[]"), socialLinks: { instagramHandle: streamer.instagramHandle, youtubeUrl: streamer.youtubeUrl, discordUrl: streamer.discordUrl }, superStickers: JSON.parse(streamer.superStickers || "[]") } });
 });
 
 router.patch("/:streamId/profile", requireAuth, async (req, res) => {

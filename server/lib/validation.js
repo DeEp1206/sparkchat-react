@@ -91,7 +91,12 @@ export const streamSettingsSchema = z.object({
   soundEnabled: z.boolean(),
   animationIntensity: z.enum(["low", "medium", "high"]),
   maxMessageLength: z.number().int().min(20).max(MESSAGE_MAX_LENGTH),
+  maxVisibleSuperChats: z.number().int().min(1).max(10).default(5),
 });
+
+export function parseStreamSettings(settingsJson) {
+  return streamSettingsSchema.parse(JSON.parse(settingsJson));
+}
 
 export const themeUpdateSchema = z.object({
   themeId: z.string().min(1).max(40),
