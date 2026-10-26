@@ -28,6 +28,7 @@
 
 .mod-info {
   min-width: 0;
+  flex: 1;
 }
 
 .mod-name {
@@ -41,6 +42,12 @@
   font-size: 10px;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.4);
+}
+
+.mod-username {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: rgba(168, 182, 214, 0.72);
 }
 
 .mod-message {
@@ -69,4 +76,39 @@
 }
 .mod-delete:hover {
   color: #fca5a5;
+}
+
+.mod-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.mod-show {
+  border: 1px solid rgba(124, 111, 255, 0.38);
+  border-radius: 6px;
+  padding: 5px 10px;
+  background: rgba(102, 92, 235, 0.12);
+  color: #aaa2ff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mod-show:hover:not(:disabled) {
+  background: rgba(102, 92, 235, 0.24);
+  color: #d1ccff;
+}
+
+.mod-show:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.mod-error {
+  margin: 0 0 10px;
+  color: #fca5a5;
+  font-size: 13px;
 }

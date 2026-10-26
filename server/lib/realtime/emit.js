@@ -34,6 +34,17 @@ export function emitSuperChatNew(streamId, superChat) {
   ioInstance?.to(streamRoom(streamId)).emit(RT_EVENTS.SUPERCHAT_NEW, toPublicSuperChat(superChat));
 }
 
+export function emitSuperChatReplay(streamId, superChat) {
+  const now = new Date();
+  const durationSeconds = Math.max(1, Number(superChat.durationSeconds) || 10);
+  emitSuperChatNew(streamId, {
+    ...superChat,
+    id: `${superChat.id}:replay:${Date.now()}`,
+    createdAt: now,
+    expiresAt: new Date(now.getTime() + durationSeconds * 1000),
+  });
+}
+
 export function emitSuperChatDeleted(streamId, superChatId) {
   ioInstance?.to(streamRoom(streamId)).emit(RT_EVENTS.SUPERCHAT_DELETED, { id: superChatId });
 }

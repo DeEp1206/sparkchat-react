@@ -26,7 +26,7 @@ router.post("/register", rateLimitMiddleware("register", { max: 10 }), async (re
   const passwordHash = await hashPassword(password);
   const streamer = await db.streamer.create({ data: { email, passwordHash, displayName, superStickers: JSON.stringify(SUPER_STICKERS) } });
 
-  const token = signSession({ streamerId: streamer.id, email: streamer.email });
+  const token = signSession({ streamerId: streamer.id, email: streamer.email, sessionVersion: streamer.sessionVersion });
   res.cookie(SESSION_COOKIE, token, cookieOpts);
   res.json({ streamer: { id: streamer.id, displayName: streamer.displayName } });
 });
@@ -45,7 +45,7 @@ router.post("/login", rateLimitMiddleware("login", { max: 10 }), async (req, res
   const valid = await verifyPassword(password, streamer.passwordHash);
   if (!valid) return genericFail();
 
-  const token = signSession({ streamerId: streamer.id, email: streamer.email });
+  const token = signSession({ streamerId: streamer.id, email: streamer.email, sessionVersion: streamer.sessionVersion });
   res.cookie(SESSION_COOKIE, token, cookieOpts);
   res.json({ streamer: { id: streamer.id, displayName: streamer.displayName } });
 });

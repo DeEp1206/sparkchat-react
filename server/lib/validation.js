@@ -20,6 +20,17 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
+export const passwordResetRequestSchema = z.object({
+  email: z.string().trim().email().max(120),
+  accountType: z.enum(["streamer", "supporter"]),
+});
+
+export const passwordResetCompleteSchema = z.object({
+  token: z.string().regex(/^[a-f0-9]{64}$/i),
+  accountType: z.enum(["streamer", "supporter"]),
+  password: z.string().min(8).max(128),
+});
+
 export const supporterRegisterSchema = z.object({
   displayName: z.string().trim().min(2).max(NAME_MAX_LENGTH).regex(SAFE_TEXT),
   uniqueId: z.string().trim().min(3).max(24).regex(/^[a-zA-Z0-9_]+$/),

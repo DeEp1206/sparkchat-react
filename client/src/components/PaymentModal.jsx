@@ -1,12 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "../api.js";
 import { resolveSoundUrl } from "../utils/soundUrl.js";
 import "./PaymentModal.css";
 
 function resolveTier(amountRupees, tiers = []) {
   const sorted = [...tiers].sort((a, b) => a.min - b.min);
-  return sorted.find((tier) => amountRupees >= tier.min && amountRupees <= tier.max) || sorted[sorted.length - 1] || {
-    label: "Supporter", color: "#8b8ffa", durationSeconds: 10, messageDurationSeconds: 5,
+  return sorted.find((tier) => amountRupees >= tier.min && amountRupees <= tier.max) || (sorted.length && amountRupees < sorted[0].min ? sorted[0] : sorted[sorted.length - 1]) || {
+    label: "Supporter", color: "#1565c0", durationSeconds: 10, messageDurationSeconds: 5,
   };
 }
 
@@ -22,6 +22,9 @@ export default function PaymentModal({ slug, tiers, soundTips = [], superSticker
   const [providerOrderId, setProviderOrderId] = useState(null);
   const [clientPayload, setClientPayload] = useState(null);
   const [orderMode, setOrderMode] = useState("superchat");
+  const [youpiReady, setYoupiReady] = useState(false);
+  const [youpiError, setYoupiError] = useState("");
+  const [youpiCheckoutOpened, setYoupiCheckoutOpened] = useState(false);
 
   const selectedSound = soundTips.find((item) => item.id === soundTipId);
   const selectedSticker = superStickers.find((item) => item.id === selectedStickerId);
@@ -78,6 +81,86 @@ export default function PaymentModal({ slug, tiers, soundTips = [], superSticker
   }
 
   const isMock = clientPayload?.provider === "mock";
+  const isYoupi = clientPayload?.provider === "youpi";
+
+  useEffect(() => {
+    if (stage !== "awaiting_payment" || !isYoupi || !clientPayload) return undefined;
+    let script = document.querySelector('script[data-sparkchat-youpi="true"]');
+    const markReady = () => setYoupiReady(Boolean(window.Youpi?.pay));
+    if (window.Youpi?.pay) {
+      markReady();
+      return undefined;
+    }
+    let appendScript = false;
+    if (!script) {
+      script = document.createElement("script");
+      script.src = clientPayload.scriptUrl;
+      script.dataset.youpiKey = clientPayload.publicKey;
+      script.dataset.currency = "INR";
+      script.dataset.sparkchatYoupi = "true";
+      script.async = true;
+      appendScript = true;
+    }
+    const onLoad = () => {
+      if (window.Youpi?.pay) markReady();
+      else setYoupiError("YouPI checkout loaded, but its payment API was not found.");
+    };
+    const onError = () => setYoupiError("Could not load the YouPI checkout script.");
+    script.addEventListener("load", onLoad);
+    script.addEventListener("error", onError);
+    if (appendScript) document.head.appendChild(script);
+    return () => {
+      script?.removeEventListener("load", onLoad);
+      script?.removeEventListener("error", onError);
+    };
+  }, [stage, isYoupi, clientPayload]);
+
+  useEffect(() => {
+    if (!youpiCheckoutOpened || !providerOrderId) return undefined;
+    let cancelled = false;
+    let timer;
+    async function poll() {
+      for (let attempt = 0; attempt < 150 && !cancelled; attempt += 1) {
+        const { ok, data } = await api.get(`/payments/${encodeURIComponent(providerOrderId)}/status`);
+        if (ok && data?.status === "verified") {
+          setStage("success");
+          return;
+        }
+        if (ok && data?.status === "failed") {
+          setStage("failed");
+          return;
+        }
+        await new Promise((resolve) => { timer = setTimeout(resolve, 2000); });
+      }
+      if (!cancelled) {
+        setError("SparkChat has not received YouPI's signed payment confirmation yet. You can retry after checking the payment status.");
+        setStage("awaiting_payment");
+        setYoupiCheckoutOpened(false);
+      }
+    }
+    poll();
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [youpiCheckoutOpened, providerOrderId]);
+
+  function openYoupiCheckout() {
+    if (!window.Youpi?.pay || !clientPayload) return setYoupiError("YouPI checkout is not ready yet.");
+    setError(null);
+    try {
+      window.Youpi.pay({
+        order_id: clientPayload.orderId,
+        amount: clientPayload.amountRupees,
+        currency: "INR",
+        name: "SparkChat Super Chat",
+        description: "Support a live streamer",
+        handler: () => {}, // The signed server webhook, not this callback, confirms payment.
+        onClose: () => {},
+      });
+      setYoupiCheckoutOpened(true);
+      setStage("verifying");
+    } catch {
+      setYoupiError("Could not open the YouPI checkout. Please try again.");
+    }
+  }
 
   return (
     <div className="pm-overlay">
@@ -147,12 +230,12 @@ export default function PaymentModal({ slug, tiers, soundTips = [], superSticker
           </form>
         )}
 
-        {stage === "verifying" && <div className="pm-center"><p>Verifying payment…</p></div>}
+        {stage === "verifying" && <div className="pm-center"><p>{isYoupi ? "Waiting for YouPI's signed server confirmation…" : "Verifying payment…"}</p></div>}
 
         {stage === "awaiting_payment" && (
           <div className="pm-center">
             <h3 className="pm-title">Complete your payment</h3>
-            {isMock ? <><p className="pm-sandbox-note">Sandbox mode — no real money moves. Simulate the payment result below.</p><div className="pm-sandbox-buttons"><button onClick={() => mockOutcome("pay")} className="btn pm-btn-success">Simulate success</button><button onClick={() => mockOutcome("fail")} className="btn pm-btn-fail">Simulate failure</button></div></> : <p className="pm-sandbox-note">A UPI payment window should have opened. If it didn’t, check your popup blocker. Don’t close this page until payment completes.</p>}
+            {isMock ? <><p className="pm-sandbox-note">Sandbox mode — no real money moves. Simulate the payment result below.</p><div className="pm-sandbox-buttons"><button onClick={() => mockOutcome("pay")} className="btn pm-btn-success">Simulate success</button><button onClick={() => mockOutcome("fail")} className="btn pm-btn-fail">Simulate failure</button></div></> : isYoupi ? <><p className="pm-sandbox-note">Experimental YouPI checkout. It may move real UPI money. Use only an account and amount you are allowed to test with. SparkChat shows the alert only after its server receives YouPI’s signed webhook.</p>{youpiError && <p className="pm-error">{youpiError}</p>}<button type="button" onClick={openYoupiCheckout} disabled={!youpiReady} className="btn btn-primary pm-submit">{youpiReady ? "Open YouPI checkout" : "Loading YouPI checkout…"}</button></> : <p className="pm-sandbox-note">A UPI payment window should have opened. If it didn’t, check your popup blocker. Don’t close this page until payment completes.</p>}
             <button onClick={onClose} className="pm-cancel">Cancel and close</button>
           </div>
         )}

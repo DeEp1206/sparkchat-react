@@ -15,42 +15,44 @@ datasource db {
 // A streamer account. Streams are owned by exactly one streamer, and every
 // authorization check in the API layer traces back to this ownership.
 model Streamer {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  displayName  String
-  passwordHash String
-  instagramHandle String @default("")
-  youtubeUrl String @default("")
-  discordUrl String @default("")
-  superStickers String @default("[]")
-  createdAt    DateTime @default(now())
+  id              String   @id @default(cuid())
+  email           String   @unique
+  displayName     String
+  passwordHash    String
+  sessionVersion  Int      @default(0)
+  instagramHandle String   @default("")
+  youtubeUrl      String   @default("")
+  discordUrl      String   @default("")
+  superStickers   String   @default("[]")
+  createdAt       DateTime @default(now())
 
   streams Stream[]
 }
 
 model Supporter {
-  id           String   @id @default(cuid())
-  uniqueId     String   @unique
-  email        String   @unique
-  displayName  String
-  passwordHash String
-  createdAt    DateTime @default(now())
+  id             String   @id @default(cuid())
+  uniqueId       String   @unique
+  email          String   @unique
+  displayName    String
+  passwordHash   String
+  sessionVersion Int      @default(0)
+  createdAt      DateTime @default(now())
 
-  payments  Payment[]
+  payments   Payment[]
   superChats SuperChat[]
 }
 
 // A single live session. Holds the active theme, tier configuration
 // (as JSON, since tiers are fully streamer-configurable), and status.
 model Stream {
-  id         String @id @default(cuid())
-  slug       String @unique // used in the public viewer URL
+  id         String   @id @default(cuid())
+  slug       String   @unique // used in the public viewer URL
   title      String
   // "LIVE" | "ENDED" — plain String rather than a Prisma enum because
   // SQLite's connector doesn't support native enums (Postgres/MySQL do).
   // Application code already treats this as a string everywhere (JS has
   // no enum type), so nothing outside this file needed to change.
-  status     String @default("LIVE")
+  status     String   @default("LIVE")
   streamerId String
   streamer   Streamer @relation(fields: [streamerId], references: [id], onDelete: Cascade)
 
@@ -65,7 +67,7 @@ model Stream {
 
   // Streamer toggles for sound/animation intensity, stored as JSON:
   // { soundEnabled, animationIntensity, maxMessageLength }
-  settings String // JSON
+  settings  String // JSON
   soundTips String @default("[]") // [{ id, name, audioUrl, priceRupees }]
 
   createdAt DateTime  @default(now())
@@ -82,30 +84,30 @@ model Stream {
 // and the unique `idempotencyKey` are what make webhook handling safe
 // against duplicate delivery.
 model Payment {
-  id              String @id @default(cuid())
-  streamId        String
-  stream          Stream @relation(fields: [streamId], references: [id], onDelete: Cascade)
-  provider        String // "mock" | "razorpay"
-  providerOrderId String @unique
-  idempotencyKey  String @unique
-  amountRupees    Int
+  id                   String     @id @default(cuid())
+  streamId             String
+  stream               Stream     @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  provider             String // "mock" | "razorpay"
+  providerOrderId      String     @unique
+  idempotencyKey       String     @unique
+  amountRupees         Int
   // "CREATED" | "PENDING" | "VERIFIED" | "FAILED" | "CANCELLED" — plain
   // String for the same SQLite-enum-support reason as Stream.status above.
-  status          String @default("CREATED")
-  viewerName      String
-  message         String
-  soundTipId      String?
-  soundTipName    String?
-  soundTipAudioUrl String?
-  superStickerId String?
-  superStickerName String?
-  superStickerEmoji String?
-  superStickerAnimated Boolean @default(false)
-  supporterId String?
-  supporter Supporter? @relation(fields: [supporterId], references: [id], onDelete: SetNull)
-  isDemo          Boolean   @default(false)
-  createdAt       DateTime  @default(now())
-  verifiedAt      DateTime?
+  status               String     @default("CREATED")
+  viewerName           String
+  message              String
+  soundTipId           String?
+  soundTipName         String?
+  soundTipAudioUrl     String?
+  superStickerId       String?
+  superStickerName     String?
+  superStickerEmoji    String?
+  superStickerAnimated Boolean    @default(false)
+  supporterId          String?
+  supporter            Supporter? @relation(fields: [supporterId], references: [id], onDelete: SetNull)
+  isDemo               Boolean    @default(false)
+  createdAt            DateTime   @default(now())
+  verifiedAt           DateTime?
 
   superChat SuperChat?
 
@@ -120,31 +122,31 @@ model Payment {
 // the streamer's tier config later never retroactively alters a message
 // that's already on screen or in history.
 model SuperChat {
-  id       String  @id @default(cuid())
-  streamId String
-  stream   Stream  @relation(fields: [streamId], references: [id], onDelete: Cascade)
-  paymentId String? @unique
+  id        String   @id @default(cuid())
+  streamId  String
+  stream    Stream   @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  paymentId String?  @unique
   payment   Payment? @relation(fields: [paymentId], references: [id])
 
-  viewerName    String
-  message       String
-  amountRupees  Int
+  viewerName   String
+  message      String
+  amountRupees Int
 
   // Snapshot of tier resolution at creation time.
-  tierId          String
-  tierLabel       String
-  tierColor       String
-  durationSeconds Int
-  messageDurationSeconds Int @default(5)
-  animationIntensity String @default("medium") // "low" | "medium" | "high" — snapshot of the tier's configured intensity
-  soundTipName String?
-  soundTipAudioUrl String?
-  superStickerName String?
-  superStickerEmoji String?
-  supporterId String?
-  supporter Supporter? @relation(fields: [supporterId], references: [id], onDelete: SetNull)
-  supporterUniqueId String?
-  monthlyRank Int?
+  tierId                 String
+  tierLabel              String
+  tierColor              String
+  durationSeconds        Int
+  messageDurationSeconds Int        @default(5)
+  animationIntensity     String     @default("medium") // "low" | "medium" | "high" — snapshot of the tier's configured intensity
+  soundTipName           String?
+  soundTipAudioUrl       String?
+  superStickerName       String?
+  superStickerEmoji      String?
+  supporterId            String?
+  supporter              Supporter? @relation(fields: [supporterId], references: [id], onDelete: SetNull)
+  supporterUniqueId      String?
+  monthlyRank            Int?
 
   isDemo    Boolean  @default(false)
   isDeleted Boolean  @default(false) // moderation soft-delete
@@ -154,4 +156,16 @@ model SuperChat {
   @@index([streamId, createdAt])
   @@index([expiresAt])
   @@index([supporterId])
+}
+
+model PasswordResetToken {
+  id          String   @id @default(cuid())
+  accountType String
+  accountId   String
+  tokenHash   String   @unique
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  @@index([accountType, accountId])
+  @@index([expiresAt])
 }

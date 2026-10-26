@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api.js";
+import BrandLogo from "../components/BrandLogo.jsx";
 import "./SupporterAuthPage.css";
 
 export default function SupporterAuthPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const query = new URLSearchParams(location.search);
-  const returnTo = query.get("returnTo") || "/supporter/home";
+  const returnTo = query.get("returnTo") || "/";
   const [mode, setMode] = useState("login");
   const [displayName, setDisplayName] = useState("");
   const [uniqueId, setUniqueId] = useState("");
@@ -32,7 +33,7 @@ export default function SupporterAuthPage() {
 
   return (
     <main className="supporter-auth-page">
-      <Link to="/" className="supporter-auth-brand">SparkChat</Link>
+      <Link to="/" className="supporter-auth-brand"><BrandLogo /></Link>
       <section className="supporter-auth-card">
         <div className="supporter-auth-icon" aria-hidden="true">✨</div>
         <h1>{mode === "register" ? "Join the supporters" : "Welcome back"}</h1>
@@ -46,12 +47,13 @@ export default function SupporterAuthPage() {
             <label>Display name<input className="input" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Name shown on support" maxLength={40} required /></label>
             <label>Unique supporter ID<input className="input" value={uniqueId} onChange={(e) => setUniqueId(e.target.value.replace(/[^a-zA-Z0-9_]/g, "").slice(0, 24))} placeholder="e.g. gamer_rahul" minLength={3} maxLength={24} required /><small>Letters, numbers, and underscores; 3–24 characters.</small></label>
           </>}
-          <label>Email<input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" maxLength={120} required /></label>
+          <label>Email<input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" maxLength={120} required /><small>Enter a valid email address. Your payment receipt will be sent there.</small></label>
           <label>Password<input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === "register" ? "At least 8 characters" : "Your password"} minLength={mode === "register" ? 8 : 1} maxLength={128} required /></label>
+          {mode === "login" && <Link to="/forgot-password?type=supporter" className="supporter-forgot-password">Forgot password?</Link>}
           {error && <p className="supporter-auth-error" role="alert">{error}</p>}
           <button className="btn btn-primary" type="submit" disabled={loading}>{loading ? "Please wait…" : mode === "register" ? "Create supporter account" : "Log in"}</button>
         </form>
-        <Link to="/" className="supporter-auth-back">Back to SparkChat</Link>
+        <Link to="/" className="supporter-auth-back">Back to SuperHype</Link>
       </section>
     </main>
   );

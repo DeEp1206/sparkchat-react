@@ -45,6 +45,7 @@ export async function attachStreamer(req, _res, next) {
   const session = verifySession(token);
   if (!session) return next();
   req.streamer = await db.streamer.findUnique({ where: { id: session.streamerId } });
+  if (req.streamer && (session.sessionVersion ?? 0) !== req.streamer.sessionVersion) req.streamer = null;
   next();
 }
 
@@ -54,6 +55,7 @@ export async function attachSupporter(req, _res, next) {
   const session = verifySession(token);
   if (!session?.supporterId) return next();
   req.supporter = await db.supporter.findUnique({ where: { id: session.supporterId } });
+  if (req.supporter && (session.sessionVersion ?? 0) !== req.supporter.sessionVersion) req.supporter = null;
   next();
 }
 

@@ -4,6 +4,7 @@ import { api } from "../api.js";
 import { useStreamSocket } from "../hooks/useStreamSocket.js";
 import { getTheme } from "../themeEngine/themes.js";
 import PaymentModal from "../components/PaymentModal.jsx";
+import HomeBrandLink from "../components/HomeBrandLink.jsx";
 import "./ViewerPage.css";
 
 export default function ViewerPage() {
@@ -11,7 +12,6 @@ export default function ViewerPage() {
   const navigate = useNavigate();
   const [streamId, setStreamId] = useState(null);
   const [title, setTitle] = useState("");
-  const [socialLinks, setSocialLinks] = useState({ instagramHandle: "", youtubeUrl: "", discordUrl: "" });
   const [supporter, setSupporter] = useState(null);
   const [tiers, setTiers] = useState([]);
   const [maxMessageLength, setMaxMessageLength] = useState(200);
@@ -32,7 +32,6 @@ export default function ViewerPage() {
       }
       setStreamId(data.stream.id);
       setTitle(data.stream.title);
-      setSocialLinks(data.stream.socialLinks || {});
 
       const tierRes = await api.get(`/streams/public/${slug}/tiers`);
       if (tierRes.ok) {
@@ -70,10 +69,6 @@ export default function ViewerPage() {
   }
 
   const theme = getTheme(themeId || "neon");
-  const instagramUrl = socialLinks.instagramHandle
-    ? `https://www.instagram.com/${socialLinks.instagramHandle.replace(/^@/, "")}/`
-    : "";
-
   async function openSupport() {
     if (!supporter) {
       navigate(`/supporter/auth?returnTo=${encodeURIComponent(`/watch/${slug}`)}`);
@@ -89,20 +84,16 @@ export default function ViewerPage() {
 
   return (
     <main className="viewer-page" style={{ background: theme.palette.bg, fontFamily: theme.bodyFont, color: theme.palette.text }}>
+      <HomeBrandLink />
       <header className="viewer-header">
         <div className="viewer-creator">
           <div className="viewer-avatar" aria-hidden="true">{(title.trim()[0] || "S").toUpperCase()}</div>
           <h1 className="viewer-title" style={{ fontFamily: theme.displayFont }}>
-            {title || "SparkChat"}
+            {title || "SuperHype"}
           </h1>
           <p className="viewer-status" style={{ color: theme.palette.subtext }}>
             {status === "ENDED" ? "Stream ended" : connected ? "🔴 Live" : "Connecting…"}
           </p>
-          {(instagramUrl || socialLinks.youtubeUrl || socialLinks.discordUrl) && <nav className="viewer-social-links" aria-label="Streamer social links">
-            {instagramUrl && <a href={instagramUrl} target="_blank" rel="noreferrer">Instagram</a>}
-            {socialLinks.youtubeUrl && <a href={socialLinks.youtubeUrl} target="_blank" rel="noreferrer">YouTube</a>}
-            {socialLinks.discordUrl && <a href={socialLinks.discordUrl} target="_blank" rel="noreferrer">Discord</a>}
-          </nav>}
           {supporter && <div className="viewer-supporter-account"><span>{supporter.displayName} <small>@{supporter.uniqueId}</small></span><button type="button" onClick={logoutSupporter}>Log out</button></div>}
         </div>
       </header>
@@ -111,10 +102,21 @@ export default function ViewerPage() {
         <div className="leaderboard-heading"><h2>Supporter leaderboard</h2><span>{leaderboardMonth ? new Date(leaderboardMonth).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" }) : "This month"}</span></div>
         {leaders.length ? (
           <>
-            <div className={showAllLeaders ? "leaderboard-list is-expanded" : "leaderboard-list"}>
-              <ol>{(showAllLeaders ? leaders : leaders.slice(0, 5)).map((leader, index) => <li key={leader.uniqueId || leader.viewerName}><span className={`leaderboard-rank${index < 3 ? ` rank-${index + 1}` : ""}`}>{index < 3 ? `👑 #${index + 1}` : `#${index + 1}`}</span><span className="leaderboard-name">{leader.viewerName}<small>{leader.uniqueId ? `@${leader.uniqueId} · ` : ""}{leader.tips} {leader.tips === 1 ? "tip" : "tips"}</small></span><strong>₹{leader.amountRupees.toLocaleString("en-IN")}</strong></li>)}</ol>
+            <div className={`leaderboard-podium${leaders.length === 2 ? " has-two" : ""}`} aria-label="Top three supporters">
+              {leaders.slice(0, 3).map((leader, index) => <article className={`leaderboard-podium-place place-${index + 1}`} key={leader.uniqueId || leader.viewerName}>
+                {index === 0 && <span className="leaderboard-podium-crown" aria-hidden="true">♛</span>}
+                <span className="leaderboard-podium-avatar">{leader.viewerName.slice(0, 1).toUpperCase()}</span>
+                <strong className="leaderboard-podium-name">{leader.viewerName}</strong>
+                <span className="leaderboard-podium-amount">₹{leader.amountRupees.toLocaleString("en-IN")}</span>
+                <div className="leaderboard-podium-step"><b>{index + 1}</b></div>
+              </article>)}
             </div>
-            {leaders.length > 5 && <button className="leaderboard-toggle" type="button" aria-label={showAllLeaders ? "Show fewer supporters" : "Show more supporters"} title={showAllLeaders ? "Show fewer supporters" : "Show more supporters"} aria-expanded={showAllLeaders} onClick={() => setShowAllLeaders((expanded) => !expanded)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d={showAllLeaders ? "m5 12 5-5 5 5" : "m5 8 5 5 5-5"} /></svg></button>}
+            {leaders.length > 3 && <>
+              {showAllLeaders && <div className="leaderboard-list is-expanded"><ol>{leaders.slice(3).map((leader, index) => <li key={leader.uniqueId || leader.viewerName}><span className="leaderboard-rank">#{index + 4}</span><span className="leaderboard-name">{leader.viewerName}<small>{leader.uniqueId ? `@${leader.uniqueId} · ` : ""}{leader.tips} {leader.tips === 1 ? "tip" : "tips"}</small></span><strong>₹{leader.amountRupees.toLocaleString("en-IN")}</strong></li>)}</ol></div>}
+              <button className="leaderboard-toggle" type="button" aria-expanded={showAllLeaders} onClick={() => setShowAllLeaders((expanded) => !expanded)}>
+                {showAllLeaders ? "View less" : "View more"}<svg viewBox="0 0 20 20" aria-hidden="true"><path d={showAllLeaders ? "m5 12 5-5 5 5" : "m5 8 5 5 5-5"} /></svg>
+              </button>
+            </>}
           </>
         ) : <p className="leaderboard-empty">Be the first supporter this month.</p>}
       </section>

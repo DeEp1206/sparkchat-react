@@ -2,6 +2,7 @@ import { db } from "../db.js";
 import { getPaymentProvider } from "./index.js";
 import { resolveTier, parseTierConfig } from "../tiers.js";
 import { emitSuperChatNew } from "../realtime/emit.js";
+import { hasMailConfig, sendPaymentReceiptEmail } from "../mailer.js";
 
 /**
  * The ONE path by which a Payment ever becomes a real SuperChat. Called
@@ -15,7 +16,7 @@ import { emitSuperChatNew } from "../realtime/emit.js";
  * linked SuperChat. A duplicate webhook delivery for an already-VERIFIED
  * payment is a safe no-op.
  */
-export async function finalizeVerifiedPayment(providerOrderId) {
+export async function finalizeVerifiedPayment(providerOrderId, trustedWebhookStatus = null) {
   const payment = await db.payment.findUnique({
     where: { providerOrderId },
     include: { superChat: true, stream: true, supporter: true },
@@ -26,8 +27,8 @@ export async function finalizeVerifiedPayment(providerOrderId) {
     return { status: "already_processed", superChat: payment.superChat };
   }
 
-  const provider = getPaymentProvider();
-  const providerStatus = await provider.verifyOrder(providerOrderId);
+  const provider = getPaymentProvider(payment.provider);
+  const providerStatus = trustedWebhookStatus || await provider.verifyOrder(providerOrderId);
 
   if (providerStatus !== "paid") {
     await db.payment.update({
@@ -102,5 +103,30 @@ export async function finalizeVerifiedPayment(providerOrderId) {
     emitSuperChatNew(payment.streamId, superChat);
   }
 
+  await sendPaymentReceipt(payment, now);
   return { status: "created", superChat };
+}
+
+async function sendPaymentReceipt(payment, verifiedAt) {
+  if (!payment.supporter?.email) {
+    console.warn("SuperHype payment acknowledgment skipped: no supporter email is attached to this payment.");
+    return;
+  }
+  if (!hasMailConfig()) {
+    console.warn("SuperHype payment acknowledgment skipped: email is not configured. Set SMTP_HOST, SMTP_USER, SMTP_PASS, and SMTP_FROM in server/.env.");
+    return;
+  }
+  try {
+    await sendPaymentReceiptEmail({
+      to: payment.supporter.email,
+      supporterName: payment.supporter.displayName,
+      amountRupees: payment.amountRupees,
+      streamTitle: payment.stream.title,
+      paymentReference: payment.providerOrderId,
+      paidAt: verifiedAt,
+    });
+    console.info("Sent SuperHype payment acknowledgment to the supporter account.");
+  } catch (error) {
+    console.error("Could not send SuperHype payment acknowledgment:", error.message);
+  }
 }

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "../lib/db.js";
 import { requireAuth } from "../lib/auth.js";
-import { emitSuperChatDeleted } from "../lib/realtime/emit.js";
+import { emitSuperChatDeleted, emitSuperChatReplay } from "../lib/realtime/emit.js";
 
 const router = Router();
 
@@ -27,6 +27,17 @@ router.delete("/id/:superChatId", requireAuth, async (req, res) => {
 
   await db.superChat.update({ where: { id: superChat.id }, data: { isDeleted: true } });
   emitSuperChatDeleted(stream.id, superChat.id);
+  res.json({ ok: true });
+});
+
+router.post("/id/:superChatId/show", requireAuth, async (req, res) => {
+  const superChat = await db.superChat.findUnique({ where: { id: req.params.superChatId } });
+  if (!superChat || superChat.isDeleted) return res.status(404).json({ error: "Super Chat not found" });
+
+  const stream = await db.stream.findUnique({ where: { id: superChat.streamId } });
+  if (!stream || stream.streamerId !== req.streamer.id) return res.status(404).json({ error: "Super Chat not found" });
+
+  emitSuperChatReplay(stream.id, superChat);
   res.json({ ok: true });
 });
 

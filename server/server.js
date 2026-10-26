@@ -17,6 +17,7 @@ import superChatRoutes from "./routes/superchats.js";
 import paymentRoutes from "./routes/payments.js";
 import demoRoutes from "./routes/demo.js";
 import supporterRoutes from "./routes/supporters.js";
+import passwordResetRoutes from "./routes/passwordReset.js";
 
 const app = express();
 const PORT = Number(process.env.PORT || 4000);
@@ -48,6 +49,7 @@ app.use((_req, res, next) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/password-reset", passwordResetRoutes);
 app.use("/api/supporters", supporterRoutes);
 app.use("/api/streams", streamRoutes);
 app.use("/api/superchats", superChatRoutes);
@@ -122,5 +124,5 @@ io.on("connection", (socket) => {
 });
 
 httpServer.listen(PORT, () => {
-  console.log(`> SparkChat API + realtime server on http://localhost:${PORT}`);
+  console.log(`> SuperHype API + realtime server on http://localhost:${PORT}`);
 });

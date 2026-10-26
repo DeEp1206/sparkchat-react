@@ -18,7 +18,7 @@ const RT_EVENTS = {
  * refreshes) it re-joins the room and the server replies with a full
  * SYNC_STATE snapshot, so the client never has to guess what it missed.
  */
-export function useStreamSocket(streamId, { playSoundTips = false, onSoundPlaybackError } = {}) {
+export function useStreamSocket(streamId, { playSoundTips = false, playNewSuperChatSound = false, onSoundPlaybackError } = {}) {
   const [connected, setConnected] = useState(false);
   const [themeId, setThemeId] = useState(null);
   const [settings, setSettings] = useState(null);
@@ -28,18 +28,67 @@ export function useStreamSocket(streamId, { playSoundTips = false, onSoundPlayba
   const visibleRef = useRef([]);
   const queueRef = useRef([]);
   const settingsRef = useRef(null);
+  const audioContextRef = useRef(null);
 
   const maxVisible = () => Math.max(1, Math.min(10, Number(settingsRef.current?.maxVisibleSuperChats) || 5));
 
   const playSoundTip = (sc) => {
-    if (!playSoundTips || !sc.soundTipAudioUrl) return;
-    const audio = new Audio(resolveSoundUrl(sc.soundTipAudioUrl));
-    audio.play().catch((error) => {
-      onSoundPlaybackError?.(error?.name === "NotAllowedError"
-        ? "Browser blocked sound playback. Use Test sound on the streamer dashboard first."
-        : "Could not play this sound. Check that its audio URL is publicly accessible.");
-    });
+    if (!settingsRef.current?.soundEnabled) return;
+    if (playSoundTips && sc.soundTipAudioUrl) {
+      const audio = new Audio(resolveSoundUrl(sc.soundTipAudioUrl));
+      audio.play().catch((error) => {
+        onSoundPlaybackError?.(error?.name === "NotAllowedError"
+          ? "Browser blocked sound playback. Allow audio for the overlay browser source."
+          : "Could not play this sound. Check that its audio URL is publicly accessible.");
+        if (playNewSuperChatSound) playNewChatChime();
+      });
+      return;
+    }
+    if (playNewSuperChatSound) playNewChatChime();
   };
+
+  const playNewChatChime = () => {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    const context = audioContextRef.current || new AudioContextClass();
+    audioContextRef.current = context;
+    const play = () => {
+      const gain = context.createGain();
+      gain.gain.setValueAtTime(0.0001, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.11, context.currentTime + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.62);
+      gain.connect(context.destination);
+      [660, 880, 1108].forEach((frequency, index) => {
+        const oscillator = context.createOscillator();
+        const start = context.currentTime + index * 0.13;
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(frequency, start);
+        oscillator.connect(gain);
+        oscillator.start(start);
+        oscillator.stop(start + 0.19);
+      });
+      window.setTimeout(() => context.close().catch(() => {}), 900);
+    };
+    if (context.state === "suspended") context.resume().then(play).catch(() => {});
+    else play();
+  };
+
+  useEffect(() => {
+    if (!playSoundTips && !playNewSuperChatSound) return undefined;
+    const unlock = () => {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      const context = audioContextRef.current || new AudioContextClass();
+      audioContextRef.current = context;
+      if (context.state === "suspended") context.resume().catch(() => {});
+    };
+    window.addEventListener("pointerdown", unlock, true);
+    window.addEventListener("keydown", unlock, true);
+    return () => {
+      window.removeEventListener("pointerdown", unlock, true);
+      window.removeEventListener("keydown", unlock, true);
+    };
+  }, [playSoundTips, playNewSuperChatSound]);
 
   const activateQueuedChat = (sc) => {
     const now = Date.now();
@@ -126,7 +175,7 @@ export function useStreamSocket(streamId, { playSoundTips = false, onSoundPlayba
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [streamId, playSoundTips, onSoundPlaybackError]);
+  }, [streamId, playSoundTips, playNewSuperChatSound, onSoundPlaybackError]);
 
   // Called by a SuperChatCard when its own independent timer expires, so
   // it disappears locally without waiting on a server round-trip.

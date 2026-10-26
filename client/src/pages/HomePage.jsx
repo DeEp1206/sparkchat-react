@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api.js";
+import BrandLogo from "../components/BrandLogo.jsx";
 import "./HomePage.css";
 
 export default function HomePage() {
@@ -63,8 +64,8 @@ export default function HomePage() {
     <main className="home-page">
       <div className="home-intro">
         <span className="home-eyebrow">CREATOR SUPPORT, MADE LIVE</span>
-        <h1 className="home-title">SparkChat<span className="home-title-dot">.</span></h1>
-        <p className="home-subtitle">Turn every stream into a shared moment. Stickers, sound tips, and a supporter leaderboard bring your community closer.</p>
+        <h1 className="home-title"><a className="home-title-home-link" href="/" aria-label="Go to SuperHype home"><BrandLogo /></a></h1>
+        <p className="home-subtitle">Streamers: create an account to start and manage your own streams. Supporters: search live streams, watch, and send Super Chats.</p>
       </div>
 
       {!authed ? (
@@ -83,6 +84,7 @@ export default function HomePage() {
           )}
           <input className="input" placeholder="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <input className="input" placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
+          {mode === "login" && <a className="forgot-password-link" href="/forgot-password?type=streamer">Forgot password?</a>}
           {error && <p className="auth-error">{error}</p>}
           <button type="submit" disabled={loading} className="btn btn-primary auth-submit">
             {loading ? "Please wait…" : mode === "login" ? "Log in" : "Create account"}
@@ -122,7 +124,7 @@ export default function HomePage() {
         </div>
       )}
 
-      <section className="home-feature-grid" aria-label="SparkChat features">
+      <section className="home-feature-grid" aria-label="SuperHype features">
         <article><span aria-hidden="true">✨</span><h2>Super Stickers</h2><p>Supporters send classic and animated reactions with your prices.</p></article>
         <article><span aria-hidden="true">👑</span><h2>Monthly champions</h2><p>Recognize top supporters with a separate leaderboard for each stream.</p></article>
         <article><span aria-hidden="true">🔊</span><h2>Sound tips</h2><p>Let your community trigger the sounds you choose.</p></article>

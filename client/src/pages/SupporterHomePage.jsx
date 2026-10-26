@@ -1,36 +1,65 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api.js";
+import BrandLogo from "../components/BrandLogo.jsx";
 import "./SupporterHomePage.css";
 
-export default function SupporterHomePage() {
+export default function SupporterHomePage({ view = "directory" }) {
   const navigate = useNavigate();
   const [supporter, setSupporter] = useState(null);
+  const [supporterStats, setSupporterStats] = useState(null);
+  const [loadingSupporterStats, setLoadingSupporterStats] = useState(false);
+  const [checkingSupporter, setCheckingSupporter] = useState(true);
   const [creators, setCreators] = useState([]);
   const [loadingCreators, setLoadingCreators] = useState(true);
   const [creatorError, setCreatorError] = useState("");
+  const [creatorSearch, setCreatorSearch] = useState("");
+  const [hasSearchedCreators, setHasSearchedCreators] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
 
   useEffect(() => {
+    let active = true;
     (async () => {
-      const { ok, data } = await api.get("/supporters/me");
-      if (ok) {
-        setSupporter(data.supporter);
-        setDisplayName(data.supporter.displayName);
+      try {
+        const session = await api.get("/supporters/me");
+        if (!active) return;
+        if (session.ok) {
+          setSupporter(session.data.supporter);
+          setDisplayName(session.data.supporter.displayName);
+          setLoadingSupporterStats(true);
+          const statsResponse = await api.get("/supporters/me/stats");
+          if (active && statsResponse.ok) setSupporterStats(statsResponse.data.stats);
+          if (active) setLoadingSupporterStats(false);
+        } else if (view === "dashboard") {
+          navigate("/supporter/auth", { replace: true });
+        }
+        if (active) setCheckingSupporter(false);
+
+        if (view === "directory") {
+          const directory = await api.get("/supporters/creators");
+          if (!active) return;
+          if (directory.ok) setCreators(directory.data.creators || []);
+          else setCreatorError(directory.data?.error || "Could not load creators right now.");
+          setLoadingCreators(false);
+        }
+      } catch {
+        if (!active) return;
+        setCheckingSupporter(false);
+        setLoadingSupporterStats(false);
+        setCreatorError("Could not load SuperHype right now. Check your connection and refresh.");
+        setLoadingCreators(false);
       }
-      const directory = await api.get("/supporters/creators");
-      if (directory.ok) setCreators(directory.data.creators || []);
-      else setCreatorError(directory.data?.error || "Could not load creators right now.");
-      setLoadingCreators(false);
     })();
-  }, [navigate]);
+    return () => { active = false; };
+  }, [navigate, view]);
 
   async function logout() {
     await api.del("/supporters/session");
     setSupporter(null);
+    setSupporterStats(null);
     setDisplayName("");
     navigate("/", { replace: true });
   }
@@ -51,14 +80,15 @@ export default function SupporterHomePage() {
     setSavingName(false);
   }
 
-  const liveStreams = creators.flatMap((creator) => creator.streams
-    .filter((stream) => stream.status === "LIVE")
-    .map((stream) => ({ ...stream, creatorName: creator.displayName })));
+  const searchTerm = creatorSearch.trim().toLocaleLowerCase();
+  const filteredCreators = creators.filter((creator) => `${creator.displayName} ${creator.streams.map((stream) => stream.title).join(" ")}`.toLocaleLowerCase().includes(searchTerm));
+  if (view === "dashboard" && checkingSupporter) return <main className="supporter-home-page"><p className="creator-profile-state">Loading your supporter home…</p></main>;
 
   return <main className="supporter-home-page">
-    <header className="supporter-home-header"><a href="/" className="supporter-auth-brand">SparkChat</a><nav className="supporter-home-nav"><a href="/streamer">Streamer? Click here to log in as a streamer</a>{supporter ? <button type="button" onClick={logout}>Log out</button> : <a href="/supporter/auth">Supporter log in</a>}</nav></header>
+    <div className="supporter-home-atmosphere" aria-hidden="true"><i /><i /><i /><i /><i /></div>
+    <header className="supporter-home-header"><a href="/" className="supporter-auth-brand"><BrandLogo /></a><nav className="supporter-home-nav">{supporter ? <a href="#streamer-finder-title">Search streamers</a> : <a href="/streamer">Streamer? Click here to log in as a streamer</a>}{supporter ? <button type="button" onClick={logout}>Log out</button> : <a href="/supporter/auth">Supporter log in</a>}</nav></header>
     <section className="supporter-home-hero">
-      <span className="supporter-home-icon" aria-hidden="true">🌟</span>
+      <span className="supporter-home-icon"><BrandLogo markOnly /></span>
       <p className="supporter-home-eyebrow">YOUR SUPPORTER PASS</p>
       <h1>Welcome, {supporter?.displayName || "supporter"}</h1>
       {supporter && <div className="supporter-home-id"><span>Unique supporter ID</span><strong>@{supporter.uniqueId}</strong></div>}
@@ -68,34 +98,60 @@ export default function SupporterHomePage() {
         {profileMessage && <small className="supporter-profile-message" role="status">{profileMessage}</small>}
       </form>}
       <p className="supporter-home-copy">{supporter ? "Your name and supporter ID follow you across a creator’s streams." : "Browse live streams and leaderboards without logging in. Sign in as a supporter when you’re ready to send support."}</p>
-      <div className="supporter-live-now"><h2>Currently live</h2>{loadingCreators ? <p>Finding live streams…</p> : creatorError ? <p>{creatorError}</p> : liveStreams.length ? <div className="supporter-live-links">{liveStreams.map((stream) => <a href={`/watch/${encodeURIComponent(stream.slug)}`} key={stream.id}><span><i aria-hidden="true" />{stream.title}</span><small>{stream.creatorName} · Watch stream →</small></a>)}</div> : <p>Currently no stream is live.</p>}</div>
-      <div className="supporter-home-highlights"><span>✨ Send stickers</span><span>👑 Climb monthly ranks</span><span>🎉 Support across streams</span></div>
+      {view === "directory" && <>
+      <section className="streamer-finder" aria-labelledby="streamer-finder-title">
+        <p className="supporter-home-eyebrow">DISCOVER CREATORS</p>
+        <h2 id="streamer-finder-title">Find your streamer</h2>
+        <p>Search a streamer name or stream title. Choose a result to see their page and streams.</p>
+        <form className="streamer-search-form" onSubmit={(event) => { event.preventDefault(); setHasSearchedCreators(true); }}>
+          <label className="sr-only" htmlFor="supporter-stream-search">Streamer name or stream title</label>
+          <input id="supporter-stream-search" className="input" type="search" value={creatorSearch} onChange={(event) => setCreatorSearch(event.target.value)} placeholder="Search streamer or stream" />
+          <button className="btn btn-primary" type="submit">Search</button>
+        </form>
+        {loadingCreators ? <p role="status">Loading streamers…</p> : creatorError ? <p role="status">{creatorError}</p> : hasSearchedCreators ? filteredCreators.length === 0 ? <p role="status">No streamer found. Check the name and try again.</p> : <div className="streamer-search-results" aria-live="polite">{filteredCreators.map((creator) => {
+          const liveCount = creator.streams.filter((stream) => stream.status === "LIVE").length;
+          return <a className="streamer-search-result" key={creator.id} href={`/creator/${encodeURIComponent(creator.id)}`}>
+            <span className="supporter-creator-avatar">{creator.displayName.slice(0, 1).toUpperCase()}</span>
+            <span className="streamer-search-result-info"><strong>{creator.displayName}</strong><small>{liveCount ? `${liveCount} live ${liveCount === 1 ? "stream" : "streams"}` : `${creator.streams.length} past ${creator.streams.length === 1 ? "stream" : "streams"}`}</small></span>
+            <span className="streamer-search-result-action">View streamer <span aria-hidden="true">→</span></span>
+          </a>;
+        })}</div> : <p className="streamer-search-hint">Type a streamer name or stream title, then select Search.</p>}
+      </section>
+      </>}
+      {view === "dashboard" && supporter && <section className="supporter-personal-dashboard" aria-labelledby="supporter-personal-title">
+        <p className="supporter-home-eyebrow">YOUR SUPPORT HISTORY</p>
+        <h2 id="supporter-personal-title">Your support at a glance</h2>
+        {supporterStats?.month && <p className="supporter-personal-month">Monthly totals · {new Date(supporterStats.month).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })}</p>}
+        {loadingSupporterStats ? <p role="status">Loading your support history…</p> : supporterStats ? <>
+          <div className="supporter-personal-stats">
+            <article><strong>₹{supporterStats.thisMonthSpentRupees.toLocaleString("en-IN")}</strong><span>Spent this month</span></article>
+            <article><strong>{supporterStats.thisMonthSuperChats.toLocaleString("en-IN")}</strong><span>Super Chats this month</span></article>
+            <article><strong>{supporterStats.streamersSupported.toLocaleString("en-IN")}</strong><span>Streamers supported</span></article>
+            <article><strong>₹{supporterStats.totalSpentRupees.toLocaleString("en-IN")}</strong><span>Spent all time</span></article>
+            <article><strong>{supporterStats.superChatsSent.toLocaleString("en-IN")}</strong><span>Super Chats all time</span></article>
+          </div>
+          {supporterStats.topStreamer ? <div className="supporter-top-streamer"><span>Your top-supported streamer</span><a href={`/creator/${encodeURIComponent(supporterStats.topStreamer.streamerId)}`}><strong>{supporterStats.topStreamer.displayName}</strong></a><b>₹{supporterStats.topStreamer.amountRupees.toLocaleString("en-IN")} from {supporterStats.topStreamer.superChats.toLocaleString("en-IN")} Super Chats</b></div> : <p className="supporter-personal-empty">Your support history will appear here after your first successful Super Chat.</p>}
+          {supporterStats.streamBreakdown.length > 0 && <div className="supporter-personal-breakdown"><h3>Streams you supported</h3><ol className="supporter-stream-history-list">{supporterStats.streamBreakdown.map((item) => <li key={item.streamId}><a className="supporter-stream-history-link" href={`/watch/${encodeURIComponent(item.slug)}`}><span><strong>{item.title}</strong><small>{item.streamerName} · {new Date(item.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · {item.superChats} {item.superChats === 1 ? "Super Chat" : "Super Chats"}</small></span><span className="supporter-stream-history-total"><strong>₹{item.amountRupees.toLocaleString("en-IN")}</strong><small>{item.status === "LIVE" ? "Watch stream →" : "View stream →"}</small></span></a></li>)}</ol></div>}
+        </> : <p className="supporter-personal-empty">We couldn’t load your support history. Refresh this page to try again.</p>}
+      </section>}
     </section>
-    <section className="supporter-creators-section">
-      <div className="supporter-creators-heading"><div><p className="supporter-home-eyebrow">STREAM ARCHIVE</p><h2>Past live streams</h2></div><span>Each stream has its own leaderboard</span></div>
-      {loadingCreators ? <p className="supporter-directory-state">Loading creators…</p>
-        : creatorError ? <p className="supporter-directory-state">{creatorError}</p>
-        : creators.length === 0 ? <p className="supporter-directory-state">No creator streams yet. Check back soon.</p>
-        : !creators.some((creator) => creator.streams.some((stream) => stream.status !== "LIVE")) ? <p className="supporter-directory-state">No past live streams yet.</p>
-        : <div className="supporter-creator-grid">{creators.map((creator) => {
-          const instagramUrl = creator.socialLinks.instagramHandle ? `https://www.instagram.com/${creator.socialLinks.instagramHandle.replace(/^@/, "")}/` : "";
-          const pastStreams = creator.streams.filter((stream) => stream.status !== "LIVE");
-          if (!pastStreams.length) return null;
-          return <article className="supporter-creator-card" key={creator.id}>
-            <header className="supporter-creator-card-header"><span className="supporter-creator-avatar">{creator.displayName.slice(0, 1).toUpperCase()}</span><div><h3>{creator.displayName}</h3><p>{creator.streams.length} {creator.streams.length === 1 ? "stream" : "streams"}</p></div></header>
-            {(instagramUrl || creator.socialLinks.youtubeUrl || creator.socialLinks.discordUrl) && <nav className="supporter-creator-socials" aria-label={`${creator.displayName} social links`}>
-              {instagramUrl && <a href={instagramUrl} target="_blank" rel="noreferrer">Instagram</a>}
-              {creator.socialLinks.youtubeUrl && <a href={creator.socialLinks.youtubeUrl} target="_blank" rel="noreferrer">YouTube</a>}
-              {creator.socialLinks.discordUrl && <a href={creator.socialLinks.discordUrl} target="_blank" rel="noreferrer">Discord</a>}
-            </nav>}
-            {pastStreams.map((stream) => <section className="supporter-past-stream" key={stream.id}>
-              <a className="supporter-stream-link" href={`/watch/${encodeURIComponent(stream.slug)}`}><span>{stream.title}</span><small>Ended · View record →</small></a>
-              <div className="supporter-creator-leaderboard"><div className="supporter-mini-heading"><h4>This stream leaderboard</h4><span>{new Date(stream.month).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" })}</span></div>
-                {stream.leaders.length ? <ol>{stream.leaders.slice(0, 5).map((leader, index) => <li key={leader.uniqueId || leader.viewerName}><span>{index < 3 ? `👑 #${index + 1}` : `#${index + 1}`}</span><strong>{leader.viewerName}<small>{leader.uniqueId ? `@${leader.uniqueId} · ` : ""}{leader.tips} {leader.tips === 1 ? "tip" : "tips"}</small></strong><b>₹{leader.amountRupees.toLocaleString("en-IN")}</b></li>)}</ol> : <p className="supporter-directory-state">No support this month.</p>}
-              </div>
-            </section>)}
-          </article>;
-        })}</div>}
-    </section>
+    {view === "directory" && supporter && <section className="supporter-personal-dashboard supporter-home-personal-dashboard" aria-labelledby="supporter-personal-title-home">
+      <p className="supporter-home-eyebrow">YOUR SUPPORT</p>
+      <h2 id="supporter-personal-title-home">Your support at a glance</h2>
+      {supporterStats?.month && <p className="supporter-personal-month">Monthly totals · {new Date(supporterStats.month).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })}</p>}
+      {loadingSupporterStats ? <p role="status">Loading your support history…</p> : supporterStats ? <>
+        <div className="supporter-personal-stats">
+          <article><strong>₹{supporterStats.thisMonthSpentRupees.toLocaleString("en-IN")}</strong><span>Spent this month</span></article>
+          <article><strong>{supporterStats.thisMonthSuperChats.toLocaleString("en-IN")}</strong><span>Super Chats this month</span></article>
+          <article><strong>{supporterStats.streamersSupported.toLocaleString("en-IN")}</strong><span>Streamers supported</span></article>
+          <article><strong>₹{supporterStats.totalSpentRupees.toLocaleString("en-IN")}</strong><span>Spent all time</span></article>
+          <article><strong>{supporterStats.superChatsSent.toLocaleString("en-IN")}</strong><span>Super Chats all time</span></article>
+        </div>
+        {supporterStats.topStreamer ? <div className="supporter-top-streamer"><span>Your top-supported streamer</span><a href={`/creator/${encodeURIComponent(supporterStats.topStreamer.streamerId)}`}><strong>{supporterStats.topStreamer.displayName}</strong></a><b>₹{supporterStats.topStreamer.amountRupees.toLocaleString("en-IN")} from {supporterStats.topStreamer.superChats.toLocaleString("en-IN")} Super Chats</b></div> : <p className="supporter-personal-empty">Your support history will appear here after your first successful Super Chat.</p>}
+        {supporterStats.streamerBreakdown.length > 0 && <div className="supporter-personal-breakdown"><h3>Your support by streamer</h3><ol>{supporterStats.streamerBreakdown.map((item) => <li key={item.streamerId}><span><a href={`/creator/${encodeURIComponent(item.streamerId)}`}>{item.displayName}</a><small>{item.superChats} {item.superChats === 1 ? "Super Chat" : "Super Chats"}</small></span><strong>₹{item.amountRupees.toLocaleString("en-IN")}</strong></li>)}</ol></div>}
+        {supporterStats.streamBreakdown.some((item) => item.status !== "LIVE") && <div className="supporter-personal-breakdown"><h3>Past streams you supported</h3><ol className="supporter-stream-history-list">{supporterStats.streamBreakdown.filter((item) => item.status !== "LIVE").map((item) => <li key={item.streamId}><a className="supporter-stream-history-link" href={`/watch/${encodeURIComponent(item.slug)}`}><span><strong>{item.title}</strong><small>{item.streamerName} · {new Date(item.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · {item.superChats} {item.superChats === 1 ? "Super Chat" : "Super Chats"}</small></span><span className="supporter-stream-history-total"><strong>₹{item.amountRupees.toLocaleString("en-IN")}</strong><small>View stream →</small></span></a></li>)}</ol></div>}
+      </> : <p className="supporter-personal-empty">We couldn’t load your support history. Refresh this page to try again.</p>}
+    </section>}
   </main>;
 }
+

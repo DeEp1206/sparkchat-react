@@ -22,7 +22,7 @@ const PARTICLE_COUNT = { low: 3, medium: 6, high: 10 };
  * "amount -> tier; streamer theme -> appearance" means in code, and why
  * there's exactly one card component instead of one per theme.
  */
-export default function SuperChatCard({ superChat, themeId, onExpire }) {
+export default function SuperChatCard({ superChat, themeId, onExpire, animationDelayMs = 0 }) {
   // Snapshot the theme at mount time. If the streamer changes the theme
   // while this card is already on screen, it keeps rendering under the
   // theme that was active when it appeared rather than reskinning
@@ -30,10 +30,14 @@ export default function SuperChatCard({ superChat, themeId, onExpire }) {
   const [mountedThemeId] = useState(themeId);
   const theme = useMemo(() => getTheme(mountedThemeId), [mountedThemeId]);
 
-  const [remainingMs, setRemainingMs] = useState(() => new Date(superChat.expiresAt).getTime() - Date.now());
+  const durationMs = Math.max(1, Number(superChat.durationSeconds) || 10) * 1000;
+  const [remainingMs, setRemainingMs] = useState(() => animationDelayMs > 0
+    ? animationDelayMs + durationMs
+    : new Date(superChat.expiresAt).getTime() - Date.now());
   const messageDisplaySeconds = superChat.messageDurationSeconds ?? superChat.durationSeconds;
   const initialMessageEnd = new Date(superChat.createdAt).getTime() + messageDisplaySeconds * 1000;
-  const [messageVisible, setMessageVisible] = useState(() => Boolean(superChat.message) && Date.now() < initialMessageEnd);
+  const [messageVisible, setMessageVisible] = useState(() => Boolean(superChat.message)
+    && (animationDelayMs > 0 || Date.now() < initialMessageEnd));
   const intervalRef = useRef(null);
   const timeoutRef = useRef(null);
 
@@ -41,7 +45,10 @@ export default function SuperChatCard({ superChat, themeId, onExpire }) {
   // interval. N cards on screen means N independent timeouts, each
   // computed from that card's own expiresAt.
   useEffect(() => {
-    const expiresAtMs = new Date(superChat.expiresAt).getTime();
+    const expiresAtMs = animationDelayMs > 0
+      ? Date.now() + animationDelayMs + durationMs
+      : new Date(superChat.expiresAt).getTime();
+    setRemainingMs(Math.max(0, expiresAtMs - Date.now()));
 
     intervalRef.current = setInterval(() => {
       setRemainingMs(Math.max(0, expiresAtMs - Date.now()));
@@ -55,11 +62,11 @@ export default function SuperChatCard({ superChat, themeId, onExpire }) {
       clearTimeout(timeoutRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [superChat.id, superChat.expiresAt]);
+  }, [superChat.id, superChat.expiresAt, animationDelayMs, durationMs]);
 
   useEffect(() => {
     if (!superChat.message) return undefined;
-    const createdAt = new Date(superChat.createdAt).getTime();
+    const createdAt = animationDelayMs > 0 ? Date.now() + animationDelayMs : new Date(superChat.createdAt).getTime();
     const messageEndsAt = createdAt + messageDisplaySeconds * 1000;
     const msLeft = Math.max(0, messageEndsAt - Date.now());
     if (msLeft === 0) {
@@ -68,13 +75,15 @@ export default function SuperChatCard({ superChat, themeId, onExpire }) {
     }
     const timeout = setTimeout(() => setMessageVisible(false), msLeft);
     return () => clearTimeout(timeout);
-  }, [superChat.id, superChat.createdAt, superChat.message, messageDisplaySeconds]);
+  }, [superChat.id, superChat.createdAt, superChat.message, messageDisplaySeconds, animationDelayMs]);
 
-  const totalMs = superChat.durationSeconds * 1000;
+  const totalMs = durationMs;
   const progress = Math.max(0, Math.min(1, remainingMs / totalMs));
   const elapsedProgress = 1 - progress;
   const isExiting = remainingMs <= 0;
-  const isCompact = Boolean(superChat.message) && !messageVisible;
+  // Keep the compact name-and-amount layout whenever there is no message
+  // to show, or after the configured message display time has elapsed.
+  const isCompact = !messageVisible;
 
   const intensityScale = INTENSITY_SCALE[superChat.animationIntensity] ?? 1;
   const baseGlowPx = theme.glowIntensity === "strong" ? 32 : theme.glowIntensity === "soft" ? 16 : 0;

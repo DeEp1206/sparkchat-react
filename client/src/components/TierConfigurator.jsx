@@ -1,12 +1,27 @@
 import { useState } from "react";
 import "./TierConfigurator.css";
 
+const SPARKCHAT_INR_TIERS = [
+  { id: "supporter", label: "Supporter", min: 40, max: 79, color: "#1565c0", durationSeconds: 10, messageDurationSeconds: 5, animationIntensity: "low" },
+  { id: "booster", label: "Booster", min: 80, max: 199, color: "#0288d1", durationSeconds: 30, messageDurationSeconds: 5, animationIntensity: "low" },
+  { id: "spark", label: "Spark", min: 200, max: 399, color: "#2e7d32", durationSeconds: 60, messageDurationSeconds: 5, animationIntensity: "medium" },
+  { id: "blaze", label: "Blaze", min: 400, max: 799, color: "#f9a825", durationSeconds: 120, messageDurationSeconds: 5, animationIntensity: "medium" },
+  { id: "inferno", label: "Inferno", min: 800, max: 1999, color: "#ef6c00", durationSeconds: 300, messageDurationSeconds: 5, animationIntensity: "high" },
+  { id: "mythic", label: "Mythic", min: 2000, max: 3999, color: "#c2185b", durationSeconds: 600, messageDurationSeconds: 5, animationIntensity: "high" },
+  { id: "legendary", label: "Legendary", min: 4000, max: 1000000, color: "#c62828", durationSeconds: 900, messageDurationSeconds: 5, animationIntensity: "high" },
+];
+
 export default function TierConfigurator({ tiers, onSave, saving }) {
   const [draft, setDraft] = useState(tiers);
   const [error, setError] = useState(null);
 
   function update(index, key, value) {
     setDraft((prev) => prev.map((t, i) => (i === index ? { ...t, [key]: value } : t)));
+  }
+
+  function loadSparkChatPreset() {
+    setDraft(SPARKCHAT_INR_TIERS.map((tier) => ({ ...tier })));
+    setError(null);
   }
 
   function addTier() {
@@ -64,6 +79,7 @@ export default function TierConfigurator({ tiers, onSave, saving }) {
       ))}
 
       <div className="tier-actions">
+        <button type="button" onClick={loadSparkChatPreset} className="tier-preset">Use SparkChat INR preset</button>
         <button type="button" onClick={addTier} className="tier-add">
           + Add tier
         </button>

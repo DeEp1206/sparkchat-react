@@ -1,4 +1,4 @@
-# SparkChat (React + Node.js version)
+# SuperHype (React + Node.js version)
 
 Same product as the Next.js/TypeScript build — same rule at the center of it all:
 **the streamer controls the theme, viewers cannot.** This version is split into two
@@ -39,6 +39,16 @@ npm run dev
 This starts Vite on `http://localhost:5173` with `/api` and `/socket.io` proxied to
 the backend, so cookie-based login works without any cross-origin cookie headaches.
 Open `http://localhost:5173` — that's the app.
+
+### Password reset email
+
+Streamer and supporter login pages include a **Forgot password?** link. To send
+reset links by email, configure `APP_BASE_URL`, `SMTP_HOST`, `SMTP_PORT`,
+`SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` in `server/.env` (see
+`server/.env.example`). Reset links expire after 30 minutes, work once, and
+changing a password signs out that account's existing sessions. In local
+development without SMTP configured, the server prints a private reset link
+to its terminal instead of returning the token to the browser.
 
 As before, this code was written and reviewed without ever running `npm install`
 (no network access in the environment that wrote it), so treat it as complete-but-

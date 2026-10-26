@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { Router } from "express";
 import { db } from "../lib/db.js";
 import { createPaymentSchema } from "../lib/validation.js";
-import { getPaymentProvider } from "../lib/payments/index.js";
+import { getPaymentProvider, isYoupiConfigured } from "../lib/payments/index.js";
 import { setMockOrderStatus, signMockWebhook } from "../lib/payments/mockProvider.js";
 import { finalizeVerifiedPayment } from "../lib/payments/finalize.js";
 import { resolveTier, parseTierConfig } from "../lib/tiers.js";
@@ -41,15 +41,24 @@ router.post("/create", rateLimitMiddleware("payment-create", { max: 15 }), async
   if (totalAmount > 100000) return res.status(400).json({ error: "Total payment cannot exceed ₹100,000." });
   const tier = resolveTier(totalAmount, tiers);
   const idempotencyKey = crypto.randomUUID();
-  const provider = getPaymentProvider();
+  const streamSettings = JSON.parse(stream.settings);
+  const provider = getPaymentProvider(streamSettings.paymentProvider === "youpi" ? "youpi" : undefined);
+  if (provider.id === "youpi" && !isYoupiConfigured()) {
+    return res.status(503).json({ error: "YouPI-PG is not configured on the SparkChat server yet." });
+  }
 
-  const order = await provider.createOrder({
-    amountRupees: totalAmount,
-    streamId: stream.id,
-    viewerName: req.supporter.displayName,
-    message: preview.message,
-    idempotencyKey,
-  });
+  let order;
+  try {
+    order = await provider.createOrder({
+      amountRupees: totalAmount,
+      streamId: stream.id,
+      viewerName: req.supporter.displayName,
+      message: preview.message,
+      idempotencyKey,
+    });
+  } catch (error) {
+    return res.status(503).json({ error: error?.message || "Could not initialize the selected payment provider." });
+  }
 
   const payment = await db.payment.create({
     data: {
@@ -84,15 +93,12 @@ router.post("/create", rateLimitMiddleware("payment-create", { max: 15 }), async
 // callback by signing a payload and posting it to the SAME webhook route
 // a real gateway would hit, rather than creating a SuperChat directly.
 router.post("/mock-confirm", rateLimitMiddleware("mock-confirm", { max: 30 }), async (req, res) => {
-  if ((process.env.PAYMENT_PROVIDER || "mock") !== "mock") {
-    return res.status(403).json({ error: "Mock confirmation is disabled when a real payment provider is configured." });
-  }
-
   const { providerOrderId, outcome } = req.body || {};
   if (!providerOrderId) return res.status(400).json({ error: "providerOrderId required" });
 
   const payment = await db.payment.findUnique({ where: { providerOrderId } });
   if (!payment) return res.status(404).json({ error: "Order not found" });
+  if (payment.provider !== "mock") return res.status(403).json({ error: "Simulation is only available for SparkChat demo payments." });
 
   const status = outcome === "fail" ? "failed" : "paid";
   setMockOrderStatus(providerOrderId, status);
@@ -109,18 +115,35 @@ router.post("/mock-confirm", rateLimitMiddleware("mock-confirm", { max: 30 }), a
   res.status(webhookRes.status).json(result);
 });
 
+router.get("/:providerOrderId/status", async (req, res) => {
+  if (!req.supporter) return res.status(401).json({ error: "Sign in to check your payment." });
+  const payment = await db.payment.findUnique({ where: { providerOrderId: req.params.providerOrderId } });
+  if (!payment || payment.supporterId !== req.supporter.id) return res.status(404).json({ error: "Payment not found." });
+  res.json({ status: payment.status.toLowerCase() });
+});
+
 // POST /api/payments/webhook — the ONE entry point into SuperChat creation,
 // regardless of which provider is configured. Real gateways (and the mock
 // confirm route above) both post here.
 router.post("/webhook", async (req, res) => {
-  const provider = getPaymentProvider();
   const rawBody = req.rawBody; // captured by express.json's verify hook, see server.js
+  let body;
+  try { body = JSON.parse(rawBody || "{}"); } catch { return res.status(400).json({ error: "Invalid webhook body." }); }
+  const providerOrderId = body.providerOrderId || body.orderId || body?.payload?.payment?.entity?.order_id;
+  if (!providerOrderId) return res.status(400).json({ error: "Payment order id missing." });
+  const payment = await db.payment.findUnique({ where: { providerOrderId } });
+  if (!payment) return res.status(404).json({ error: "Payment not found." });
+  const provider = getPaymentProvider(payment.provider);
+  const signatureHeader = provider.id === "mock"
+    ? req.headers["x-mock-signature"]
+    : provider.id === "youpi" ? req.headers["x-gateway-signature"] : req.headers["x-razorpay-signature"];
 
-  const signatureHeader =
-    provider.id === "mock" ? req.headers["x-mock-signature"] : req.headers["x-razorpay-signature"];
-
-  const verified = provider.verifyWebhookSignature(rawBody, signatureHeader);
+  const verified = provider.verifyWebhookSignature(rawBody, signatureHeader, req.headers);
   if (!verified) return res.status(401).json({ error: "Invalid webhook signature" });
+  if (verified.providerOrderId !== payment.providerOrderId) return res.status(400).json({ error: "Webhook order id mismatch." });
+  if (provider.id === "youpi" && verified.amountPaise !== payment.amountRupees * 100) {
+    return res.status(400).json({ error: "Webhook amount does not match the SparkChat order." });
+  }
 
   if (verified.status === "failed") {
     await db.payment.updateMany({
@@ -130,7 +153,7 @@ router.post("/webhook", async (req, res) => {
     return res.json({ ok: true, status: "failed" });
   }
 
-  const result = await finalizeVerifiedPayment(verified.providerOrderId);
+  const result = await finalizeVerifiedPayment(verified.providerOrderId, provider.id === "youpi" ? "paid" : undefined);
   if (result.status === "not_found") return res.json({ ok: true });
   res.json({ ok: true, status: result.status, superChat: result.superChat });
 });

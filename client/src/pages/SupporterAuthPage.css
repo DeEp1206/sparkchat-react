@@ -12,6 +12,8 @@
 .supporter-auth-card form label small { color:rgba(255,255,255,.46); font-size:11px; }
 .supporter-auth-card form .btn { width:100%; margin-top:4px; }
 .supporter-auth-error { margin:0; color:#ff7777; font-size:13px; }
+.supporter-forgot-password { justify-self:end; color:#aaa2ff; font-size:12px; text-decoration:none; }
+.supporter-forgot-password:hover { color:#d1ccff; text-decoration:underline; }
 .supporter-auth-back { display:block; margin-top:20px; color:rgba(255,255,255,.5); font-size:13px; text-align:center; text-decoration:none; }
 .supporter-auth-back:hover { color:white; }
 @media(max-width:480px) { .supporter-auth-card { padding:24px 18px; } .supporter-auth-brand { top:16px; left:18px; } }

@@ -1,0 +1,20 @@
+.superhype-brand { display:inline-flex; align-items:center; gap:10px; color:#fff; text-decoration:none; white-space:nowrap; }
+.superhype-brand-mark { display:block; width:34px; height:34px; flex:none; filter:drop-shadow(0 4px 12px rgba(111,86,255,.28)); }
+.superhype-brand-word { display:inline-flex; align-items:baseline; gap:4px; font-family:"Archivo",sans-serif; font-size:18px; font-weight:700; letter-spacing:-.045em; }
+.superhype-brand-word b { color:#b5a7ff; font-weight:700; }
+.superhype-brand:hover .superhype-brand-mark { filter:drop-shadow(0 0 14px rgba(166,127,255,.65)); }
+.superhype-brand:hover .superhype-brand-word b { color:#d8a9ff; }
+.superhype-home-button { position:fixed; z-index:1000; top:18px; left:20px; display:inline-flex; align-items:center; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; text-decoration:none; }
+.superhype-home-button:hover,.superhype-home-button:focus,.superhype-home-button:focus-visible { text-decoration:none; }
+.superhype-home-button:hover { background:transparent; }
+.superhype-home-button .superhype-brand-mark { width:36px; height:36px; }
+.superhype-home-button .superhype-brand-word { gap:5px; font-size:18px; }
+.home-title .superhype-brand { gap:14px; }
+.home-title .superhype-brand-mark { width:clamp(46px,8vw,60px); height:clamp(46px,8vw,60px); }
+.home-title .superhype-brand-word { gap:7px; font-size:inherit; }
+.supporter-home-header .superhype-brand-mark { width:30px; height:30px; }
+.supporter-auth-brand > .superhype-brand { font-size:initial; font-weight:initial; }
+.password-reset-brand > .superhype-brand { margin-bottom:4px; font-size:initial; font-weight:initial; }
+@media(max-width:480px) { .supporter-auth-brand.superhype-brand { top:16px; left:18px; } }
+@media(max-width:480px) { .superhype-home-button { top:12px; left:12px; } .superhype-home-button .superhype-brand-mark { width:32px; height:32px; } .superhype-home-button .superhype-brand-word { font-size:16px; } }
+@media(prefers-reduced-motion:no-preference) { .superhype-brand-mark { transition:filter .2s ease,transform .2s ease; } .superhype-brand:hover .superhype-brand-mark { transform:rotate(-5deg) scale(1.04); } }

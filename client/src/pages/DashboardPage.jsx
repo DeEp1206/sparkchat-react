@@ -9,10 +9,19 @@ import AnalyticsPanel from "../components/AnalyticsPanel.jsx";
 import QRShare from "../components/QRShare.jsx";
 import DemoControls from "../components/DemoControls.jsx";
 import ModerationPanel from "../components/ModerationPanel.jsx";
+import HomeBrandLink from "../components/HomeBrandLink.jsx";
 import { resolveSoundUrl } from "../utils/soundUrl.js";
 import "./DashboardPage.css";
 
-const TABS = ["Overview", "Theme", "Tiers", "Sound tips", "Stickers", "Profile", "Moderation", "Analytics"];
+const TABS = ["Overview", "Theme", "Tiers", "Sound tips", "Stickers", "Community links", "Moderation", "Analytics"];
+
+const BUILT_IN_SOUND_TIPS = [
+  { name: 'Depression Indian', audioUrl: '/sounds/depression-indian.mp3', priceRupees: 20 },
+  { name: 'Indian Sorry', audioUrl: '/sounds/indian-sorry.mp3', priceRupees: 20 },
+  { name: 'Nahi Main Nahi Maanta', audioUrl: '/sounds/nahi-main-nahi-maanta.mp3', priceRupees: 20 },
+  { name: 'Sad Music', audioUrl: '/sounds/sad_music.mp3', priceRupees: 20 },
+  { name: 'What Are You Doing', audioUrl: '/sounds/what_are_you_doing.mp3', priceRupees: 20 },
+];
 
 export default function DashboardPage() {
   const { streamId } = useParams();
@@ -23,13 +32,7 @@ export default function DashboardPage() {
   const [savingTheme, setSavingTheme] = useState(false);
   const [savingTiers, setSavingTiers] = useState(false);
   const [loadError, setLoadError] = useState(null);
-  const [soundPlaybackMessage, setSoundPlaybackMessage] = useState("");
-
-  const reportSoundPlaybackError = useCallback((message) => setSoundPlaybackMessage(message), []);
-  const { themeId, superChats, expireLocally, connected } = useStreamSocket(streamId, {
-    playSoundTips: true,
-    onSoundPlaybackError: reportSoundPlaybackError,
-  });
+  const { themeId, superChats, expireLocally, connected } = useStreamSocket(streamId);
 
   const loadStream = useCallback(async () => {
     const { ok, status, data } = await api.get(`/streams/${streamId}`);
@@ -84,19 +87,26 @@ export default function DashboardPage() {
     expireLocally(id);
   }
 
+  async function showSuperChat(id) {
+    const { ok, data } = await api.post(`/superchats/id/${id}/show`, {});
+    if (!ok) throw new Error(data?.error || "Could not show this Super Chat.");
+  }
+
   async function endStream() {
     if (!confirm("End this stream? Viewers will be disconnected and no further Super Chats can be sent.")) return;
     await api.patch(`/streams/${streamId}`, { action: "end" });
     setStream((s) => (s ? { ...s, status: "ENDED" } : s));
   }
 
-  if (loadError) return <main className="dash-loading">{loadError}</main>;
-  if (!stream) return <main className="dash-loading">Loading dashboard…</main>;
+  if (loadError) return <><HomeBrandLink /><main className="dash-loading">{loadError}</main></>;
+  if (!stream) return <><HomeBrandLink /><main className="dash-loading">Loading dashboard…</main></>;
 
   const viewerUrl = `${window.location.origin}/watch/${stream.slug}`;
   const overlayUrl = `${window.location.origin}/overlay/${stream.slug}`;
 
   return (
+    <>
+    <HomeBrandLink />
     <main className="dashboard container">
       <header className="dash-header">
         <div>
@@ -113,8 +123,6 @@ export default function DashboardPage() {
           )}
         </div>
       </header>
-      {soundPlaybackMessage && <p className="dash-sound-message" role="status">{soundPlaybackMessage}</p>}
-
       <QRShare viewerUrl={viewerUrl} overlayUrl={overlayUrl} />
 
       <nav className="dash-tabs">
@@ -137,8 +145,8 @@ export default function DashboardPage() {
           {tab === "Tiers" && <TierConfigurator tiers={stream.tierConfig} onSave={saveTiers} saving={savingTiers} />}
           {tab === "Sound tips" && <SoundTipsForm key={stream.id} streamId={stream.id} initial={stream.soundTips || []} onSaved={(soundTips) => setStream((s) => ({ ...s, soundTips }))} />}
           {tab === "Stickers" && <SuperStickersForm key={stream.id} streamId={stream.id} initial={stream.superStickers || []} onSaved={(superStickers) => setStream((s) => ({ ...s, superStickers }))} />}
-          {tab === "Profile" && <StreamerProfileForm key={stream.id} streamId={stream.id} initial={stream.socialLinks || {}} />}
-          {tab === "Moderation" && <ModerationPanel superChats={history} onDelete={deleteSuperChat} />}
+          {tab === "Community links" && <StreamerProfileForm key={stream.id} streamId={stream.id} initial={stream.socialLinks || {}} />}
+          {tab === "Moderation" && <ModerationPanel superChats={history} onDelete={deleteSuperChat} onShow={showSuperChat} />}
           {tab === "Analytics" && <AnalyticsPanel superChats={history} />}
         </div>
 
@@ -150,6 +158,7 @@ export default function DashboardPage() {
         </aside>
       </div>
     </main>
+    </>
   );
 }
 
@@ -182,9 +191,23 @@ function SoundTipsForm({ streamId, initial = [], onSaved }) {
     if (await save(next)) { setName(""); setAudioUrl(""); }
   }
 
+  async function addBuiltInSounds() {
+    const existingUrls = new Set(items.map((item) => item.audioUrl));
+    const additions = BUILT_IN_SOUND_TIPS.filter((sound) => !existingUrls.has(sound.audioUrl)).map((sound) => ({ ...sound, id: crypto.randomUUID() }));
+    if (additions.length) await save([...items, ...additions]);
+  }
+
+  const missingBuiltInCount = BUILT_IN_SOUND_TIPS.filter((sound) => !items.some((item) => item.audioUrl === sound.audioUrl)).length;
+
   return <section className="settings-form card">
     <div><h2 className="settings-title">Sound tip pack</h2><p className="settings-help">Add a name, public HTTPS audio URL or a local /sounds/file.mp3 path, and extra price. This pack is shared across your streams.</p></div>
-    {items.map((item) => <div className="soundtip-row" key={item.id}><div><strong>{item.name}</strong><span>₹{item.priceRupees} add-on</span></div><audio controls preload="none" src={resolveSoundUrl(item.audioUrl)} /><button type="button" className="btn btn-danger" disabled={saving} onClick={() => save(items.filter((sound) => sound.id !== item.id))}>Remove</button></div>)}
+    {items.map((item) => <div className="soundtip-row" key={item.id}>
+      <div><strong>{item.name}</strong><label className="soundtip-price">Extra price (₹)<input className="input settings-num" type="number" min="1" max="100000" value={item.priceRupees} onChange={(e) => setItems((current) => current.map((sound) => sound.id === item.id ? { ...sound, priceRupees: Number(e.target.value) } : sound))} /></label></div>
+      <audio controls preload="none" src={resolveSoundUrl(item.audioUrl)} />
+      <button type="button" className="btn btn-primary" disabled={saving} onClick={() => save(items)}>Save price</button>
+      <button type="button" className="btn btn-danger" disabled={saving} onClick={() => save(items.filter((sound) => sound.id !== item.id))}>Remove</button>
+    </div>)}
+    {missingBuiltInCount > 0 && <button type="button" className="btn btn-primary" disabled={saving || items.length + missingBuiltInCount > 20} onClick={addBuiltInSounds}>Add {missingBuiltInCount} built-in sound{missingBuiltInCount === 1 ? "" : "s"} (₹20 each)</button>}
     <form className="soundtip-add" onSubmit={add}>
       <input className="input" placeholder="Sound name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} required />
       <input className="input" placeholder="https://… or /sounds/file.mp3" value={audioUrl} onChange={(e) => setAudioUrl(e.target.value)} required />
@@ -223,7 +246,8 @@ function SuperStickersForm({ streamId, initial = [], onSaved }) {
     <div><h2 className="settings-title">Super Sticker pack</h2><p className="settings-help">Manage the stickers and prices available across all your streams. Classic stickers display for 30 seconds; animated stickers display for 50 seconds.</p></div>
     {items.map((item) => <div className="sticker-admin-row" key={item.id}><span className="sticker-admin-emoji">{item.emoji}</span><div><strong>{item.name}</strong><small>₹{item.priceRupees} · {item.animated ? "Animated" : "Classic"}</small></div><button type="button" className="btn btn-danger" disabled={saving} onClick={() => save(items.filter((sticker) => sticker.id !== item.id))}>Remove</button></div>)}
     {!items.length && <p className="settings-help">No stickers in your pack. Add one below.</p>}
-    <form className="soundtip-add" onSubmit={add}>
+
+    <form className="sticker-add" onSubmit={add}>
       <input className="input" placeholder="Sticker name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} required />
       <input className="input sticker-emoji-input" placeholder="Emoji (e.g. 🎉)" maxLength={16} value={emoji} onChange={(e) => setEmoji(e.target.value)} required />
       <label className="settings-row">Price (₹)<input className="input settings-num" type="number" min={1} max={100000} value={priceRupees} onChange={(e) => setPriceRupees(Number(e.target.value))} required /></label>
@@ -243,16 +267,16 @@ function StreamerProfileForm({ streamId, initial }) {
     e.preventDefault(); setSaving(true); setNotice("");
     const { ok, data } = await api.patch(`/streams/${streamId}/profile`, profile);
     setSaving(false);
-    setNotice(ok ? "Profile links saved for all your streams." : data?.error || "Could not save profile links.");
+    setNotice(ok ? "Community links saved. They now appear on your public streamer page and all your streams." : data?.error || "Could not save community links.");
   }
 
   return <form className="settings-form card" onSubmit={save}>
-    <div><h2 className="settings-title">Creator links</h2><p className="settings-help">These links appear on the supporter page for every stream you own.</p></div>
+    <div><h2 className="settings-title">Your community links</h2><p className="settings-help">Add your social and community links. They appear in the separate “Join us” section on your public streamer page and are shared across your streams.</p></div>
     <label className="settings-field">Instagram ID<input className="input" placeholder="yourname" value={profile.instagramHandle} onChange={(e) => setProfile((s) => ({ ...s, instagramHandle: e.target.value }))} maxLength={40} /></label>
     <label className="settings-field">YouTube channel URL<input className="input" type="url" placeholder="https://youtube.com/@yourchannel" value={profile.youtubeUrl} onChange={(e) => setProfile((s) => ({ ...s, youtubeUrl: e.target.value }))} maxLength={300} /></label>
     <label className="settings-field">Discord invite URL<input className="input" type="url" placeholder="https://discord.gg/yourinvite" value={profile.discordUrl} onChange={(e) => setProfile((s) => ({ ...s, discordUrl: e.target.value }))} maxLength={300} /></label>
     {notice && <p className="settings-help" role="status">{notice}</p>}
-    <button className="btn btn-primary" disabled={saving}>{saving ? "Saving…" : "Save links"}</button>
+    <button className="btn btn-primary" disabled={saving}>{saving ? "Saving…" : "Save community links"}</button>
   </form>;
 }
 

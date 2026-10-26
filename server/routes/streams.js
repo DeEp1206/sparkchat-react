@@ -7,6 +7,7 @@ import { serializeTierConfig, parseTierConfig, DEFAULT_TIERS } from "../lib/tier
 import { DEFAULT_THEME_ID, THEME_MAP } from "../lib/themeEngine/themes.js";
 import { emitThemeChanged, emitTiersUpdated, emitSettingsUpdated, emitStreamEnded } from "../lib/realtime/emit.js";
 import { rateLimitMiddleware } from "../lib/rateLimit.js";
+import { isYoupiConfigured } from "../lib/payments/index.js";
 
 const router = Router();
 
@@ -45,7 +46,7 @@ router.post("/", requireAuth, rateLimitMiddleware("create-stream", { max: 20 }),
       streamerId: req.streamer.id,
       activeThemeId: DEFAULT_THEME_ID,
       tierConfig: serializeTierConfig(DEFAULT_TIERS),
-      settings: JSON.stringify({ soundEnabled: true, animationIntensity: "medium", maxMessageLength: 200, maxVisibleSuperChats: 5 }),
+      settings: JSON.stringify({ soundEnabled: true, animationIntensity: "medium", maxMessageLength: 200, maxVisibleSuperChats: 5, paymentProvider: "current" }),
       soundTips: previousSoundPack?.soundTips || "[]",
     },
   });
@@ -110,7 +111,7 @@ router.get("/:streamId", requireAuth, async (req, res) => {
   const stream = await assertStreamOwnership(req.params.streamId, req.streamer.id);
   if (!stream) return res.status(404).json({ error: "Not found" });
   const streamer = await db.streamer.findUnique({ where: { id: req.streamer.id }, select: { instagramHandle: true, youtubeUrl: true, discordUrl: true, superStickers: true } });
-  res.json({ stream: { ...stream, tierConfig: parseTierConfig(stream.tierConfig), settings: parseStreamSettings(stream.settings), soundTips: JSON.parse(stream.soundTips || "[]"), socialLinks: { instagramHandle: streamer.instagramHandle, youtubeUrl: streamer.youtubeUrl, discordUrl: streamer.discordUrl }, superStickers: JSON.parse(streamer.superStickers || "[]") } });
+  res.json({ stream: { ...stream, tierConfig: parseTierConfig(stream.tierConfig), settings: parseStreamSettings(stream.settings), soundTips: JSON.parse(stream.soundTips || "[]"), socialLinks: { instagramHandle: streamer.instagramHandle, youtubeUrl: streamer.youtubeUrl, discordUrl: streamer.discordUrl }, superStickers: JSON.parse(streamer.superStickers || "[]"), paymentProviders: { youpiAvailable: isYoupiConfigured() } } });
 });
 
 router.patch("/:streamId/profile", requireAuth, async (req, res) => {
