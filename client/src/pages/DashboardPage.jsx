@@ -10,6 +10,7 @@ import QRShare from "../components/QRShare.jsx";
 import DemoControls from "../components/DemoControls.jsx";
 import ModerationPanel from "../components/ModerationPanel.jsx";
 import HomeBrandLink from "../components/HomeBrandLink.jsx";
+import FeatureStore from "../components/FeatureStore.jsx";
 import { resolveSoundUrl } from "../utils/soundUrl.js";
 import "./DashboardPage.css";
 
@@ -32,6 +33,9 @@ export default function DashboardPage() {
   const [savingTheme, setSavingTheme] = useState(false);
   const [savingTiers, setSavingTiers] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  const [billing, setBilling] = useState({ entitlements: {}, products: [], recentOrders: [] });
+  const [requestedProductId, setRequestedProductId] = useState("");
+  const [subscriptionOpen, setSubscriptionOpen] = useState(false);
   const { themeId, superChats, expireLocally, connected } = useStreamSocket(streamId);
 
   const loadStream = useCallback(async () => {
@@ -52,20 +56,47 @@ export default function DashboardPage() {
     if (ok) setHistory(data.superChats);
   }, [streamId]);
 
+  const loadBilling = useCallback(async () => {
+    const { ok, data } = await api.get("/entitlements");
+    if (ok) setBilling(data);
+  }, []);
+
+  const refreshFeatureData = useCallback(async () => {
+    await Promise.all([loadBilling(), loadStream()]);
+  }, [loadBilling, loadStream]);
+
+  const clearRequestedProduct = useCallback(() => setRequestedProductId(""), []);
+  function requestPurchase(productId) {
+    setRequestedProductId(productId);
+    setSubscriptionOpen(true);
+  }
+
   useEffect(() => {
     loadStream();
     loadHistory();
-  }, [loadStream, loadHistory]);
+    loadBilling();
+  }, [loadStream, loadHistory, loadBilling]);
 
   useEffect(() => {
     const id = setInterval(loadHistory, 8000);
     return () => clearInterval(id);
   }, [loadHistory]);
 
+  useEffect(() => {
+    const nextExpiry = Object.values(billing.entitlements || {})
+      .map(Date.parse)
+      .filter((timestamp) => timestamp > Date.now())
+      .sort((a, b) => a - b)[0];
+    if (!nextExpiry) return undefined;
+    const timer = setTimeout(() => { loadBilling(); loadStream(); }, Math.max(0, nextExpiry - Date.now() + 20));
+    return () => clearTimeout(timer);
+  }, [billing.entitlements, loadBilling, loadStream]);
+
   async function updateTheme(newThemeId) {
     setSavingTheme(true);
-    await api.patch(`/streams/${streamId}/theme`, { themeId: newThemeId });
-    setStream((s) => (s ? { ...s, activeThemeId: newThemeId } : s));
+    const { ok, data } = await api.patch(`/streams/${streamId}/theme`, { themeId: newThemeId });
+    if (ok) setStream((s) => (s ? { ...s, activeThemeId: newThemeId } : s));
+    else if (data?.code === "FEATURE_LOCKED") requestPurchase(data.productId);
     setSavingTheme(false);
   }
 
@@ -131,6 +162,7 @@ export default function DashboardPage() {
             {t}
           </button>
         ))}
+        <button type="button" className="dash-tab dash-subscription-tab" onClick={() => setSubscriptionOpen(true)}>Subscription</button>
       </nav>
 
       <div className="dash-body">
@@ -138,10 +170,10 @@ export default function DashboardPage() {
           {tab === "Overview" && (
             <div className="dash-overview">
               <DemoControls streamId={stream.id} />
-              <SettingsForm streamId={stream.id} initial={stream.settings} />
+              <SettingsForm streamId={stream.id} initial={stream.settings} readerAvailable={isEntitlementActive(billing.entitlements, "superchat_reader")} onPurchase={requestPurchase} />
             </div>
           )}
-          {tab === "Theme" && <ThemeSelector activeThemeId={stream.activeThemeId} onSelect={updateTheme} disabled={savingTheme} />}
+          {tab === "Theme" && <ThemeSelector activeThemeId={themeId || stream.activeThemeId} entitlements={billing.entitlements} onSelect={updateTheme} onPurchase={requestPurchase} disabled={savingTheme} />}
           {tab === "Tiers" && <TierConfigurator tiers={stream.tierConfig} onSave={saveTiers} saving={savingTiers} />}
           {tab === "Sound tips" && <SoundTipsForm key={stream.id} streamId={stream.id} initial={stream.soundTips || []} onSaved={(soundTips) => setStream((s) => ({ ...s, soundTips }))} />}
           {tab === "Stickers" && <SuperStickersForm key={stream.id} streamId={stream.id} initial={stream.superStickers || []} onSaved={(superStickers) => setStream((s) => ({ ...s, superStickers }))} />}
@@ -160,8 +192,21 @@ export default function DashboardPage() {
         </aside>}
       </div>
     </main>
+    {subscriptionOpen && <div className="feature-store-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSubscriptionOpen(false); }}>
+      <section className="feature-store-modal" role="dialog" aria-modal="true" aria-labelledby="subscription-dialog-title">
+        <button type="button" className="feature-store-modal-close" onClick={() => setSubscriptionOpen(false)} aria-label="Close subscription">×</button>
+        <h2 id="subscription-dialog-title" className="feature-store-modal-title">Subscription</h2>
+        <FeatureStore products={billing.products} entitlements={billing.entitlements} recentOrders={billing.recentOrders} requestedProductId={requestedProductId} onClearRequested={clearRequestedProduct} onRefresh={refreshFeatureData} />
+      </section>
+    </div>}
     </>
   );
+}
+
+function isEntitlementActive(entitlements, featureKey) {
+  const now = Date.now();
+  const keys = featureKey === "theme:neon" ? [] : [featureKey, "all_features"];
+  return keys.some((key) => entitlements?.[key] && Date.parse(entitlements[key]) > now);
 }
 
 function ModerationPreviewPanel({ superChats }) {
@@ -309,7 +354,7 @@ function StreamerProfileForm({ streamId, initial }) {
   </form>;
 }
 
-function SettingsForm({ streamId, initial }) {
+function SettingsForm({ streamId, initial, readerAvailable, onPurchase }) {
   const [settings, setSettings] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [savingSoundSetting, setSavingSoundSetting] = useState(false);
@@ -366,11 +411,11 @@ function SettingsForm({ streamId, initial }) {
       <p className="settings-help">{soundSettingNotice || (settings.soundEnabled ? "When on, Super Chat alerts can play a sound tip." : "When off, supporters won’t see sound tip options.")}</p>
       <div className="settings-row">
         <span>Super Chat voice reader <small>(overlay webpage)</small></span>
-        <button type="button" className={`btn ${settings.readSuperChatsInHindi ? "btn-danger" : "btn-primary"}`} onClick={toggleHindiReader} disabled={savingHindiReader} aria-pressed={Boolean(settings.readSuperChatsInHindi)}>
-          {savingHindiReader ? "Saving…" : settings.readSuperChatsInHindi ? "Turn off" : "Turn on"}
+        <button type="button" className={`btn ${settings.readSuperChatsInHindi ? "btn-danger" : "btn-primary"}`} onClick={readerAvailable ? toggleHindiReader : () => onPurchase("superchat_reader")} disabled={savingHindiReader} aria-pressed={Boolean(settings.readSuperChatsInHindi)}>
+          {savingHindiReader ? "Saving…" : !readerAvailable ? "Unlock · ₹100 / 6 months" : settings.readSuperChatsInHindi ? "Turn off" : "Turn on"}
         </button>
       </div>
-      <p className="settings-help">{hindiReaderNotice || "When on, the overlay reads the supporter name and message after the alert. Open Website Preview and click its audio test once to allow browser speech; new Super Chats will then be read aloud."}</p>
+      <p className="settings-help">{hindiReaderNotice || (readerAvailable ? "When on, the overlay reads the supporter name and message after the alert. Open the overlay audio test once to allow browser speech." : "Unlock the reader for six months, or choose the all-features monthly plan.")}</p>
       <label className="settings-row">
         <span>Animation intensity</span>
         <select

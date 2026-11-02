@@ -49,8 +49,8 @@ export function emitSuperChatDeleted(streamId, superChatId) {
   ioInstance?.to(streamRoom(streamId)).emit(RT_EVENTS.SUPERCHAT_DELETED, { id: superChatId });
 }
 
-export function emitThemeChanged(streamId, themeId) {
-  ioInstance?.to(streamRoom(streamId)).emit(RT_EVENTS.THEME_CHANGED, { themeId });
+export function emitThemeChanged(streamId, themeId, expiresAt = null) {
+  ioInstance?.to(streamRoom(streamId)).emit(RT_EVENTS.THEME_CHANGED, { themeId, expiresAt });
 }
 
 export function emitTiersUpdated(streamId, tierConfig) {

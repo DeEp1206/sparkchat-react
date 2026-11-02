@@ -5,6 +5,7 @@ import { createPaymentSchema } from "../lib/validation.js";
 import { getPaymentProvider, isYoupiConfigured } from "../lib/payments/index.js";
 import { setMockOrderStatus, signMockWebhook } from "../lib/payments/mockProvider.js";
 import { finalizeVerifiedPayment } from "../lib/payments/finalize.js";
+import { finalizeFeatureOrder } from "../lib/payments/finalizeFeatureOrder.js";
 import { resolveTier, parseTierConfig } from "../lib/tiers.js";
 import { rateLimitMiddleware } from "../lib/rateLimit.js";
 
@@ -96,12 +97,14 @@ router.post("/create", rateLimitMiddleware("payment-create", { max: 15 }), async
 // callback by signing a payload and posting it to the SAME webhook route
 // a real gateway would hit, rather than creating a SuperChat directly.
 router.post("/mock-confirm", rateLimitMiddleware("mock-confirm", { max: 30 }), async (req, res) => {
+  if (process.env.NODE_ENV === "production") return res.status(404).json({ error: "Not found" });
   const { providerOrderId, outcome } = req.body || {};
   if (!providerOrderId) return res.status(400).json({ error: "providerOrderId required" });
 
   const payment = await db.payment.findUnique({ where: { providerOrderId } });
-  if (!payment) return res.status(404).json({ error: "Order not found" });
-  if (payment.provider !== "mock") return res.status(403).json({ error: "Simulation is only available for SparkChat demo payments." });
+  const featureOrder = payment ? null : await db.featureOrder.findUnique({ where: { providerOrderId } });
+  if (!payment && !featureOrder) return res.status(404).json({ error: "Order not found" });
+  if ((payment || featureOrder).provider !== "mock") return res.status(403).json({ error: "Simulation is only available for SparkChat demo payments." });
 
   const status = outcome === "fail" ? "failed" : "paid";
   setMockOrderStatus(providerOrderId, status);
@@ -135,25 +138,33 @@ router.post("/webhook", async (req, res) => {
   const providerOrderId = body.providerOrderId || body.orderId || body?.payload?.payment?.entity?.order_id;
   if (!providerOrderId) return res.status(400).json({ error: "Payment order id missing." });
   const payment = await db.payment.findUnique({ where: { providerOrderId } });
-  if (!payment) return res.status(404).json({ error: "Payment not found." });
-  const provider = getPaymentProvider(payment.provider);
+  const featureOrder = payment ? null : await db.featureOrder.findUnique({ where: { providerOrderId } });
+  const order = payment || featureOrder;
+  if (!order) return res.status(404).json({ error: "Payment not found." });
+  const provider = getPaymentProvider(order.provider);
   const signatureHeader = provider.id === "mock"
     ? req.headers["x-mock-signature"]
     : provider.id === "youpi" ? req.headers["x-gateway-signature"] : req.headers["x-razorpay-signature"];
 
   const verified = provider.verifyWebhookSignature(rawBody, signatureHeader, req.headers);
   if (!verified) return res.status(401).json({ error: "Invalid webhook signature" });
-  if (verified.providerOrderId !== payment.providerOrderId) return res.status(400).json({ error: "Webhook order id mismatch." });
-  if (provider.id === "youpi" && verified.amountPaise !== payment.amountRupees * 100) {
+  if (verified.providerOrderId !== order.providerOrderId) return res.status(400).json({ error: "Webhook order id mismatch." });
+  if (provider.id === "youpi" && verified.amountPaise !== order.amountRupees * 100) {
     return res.status(400).json({ error: "Webhook amount does not match the SparkChat order." });
   }
 
   if (verified.status === "failed") {
-    await db.payment.updateMany({
+    const model = featureOrder ? db.featureOrder : db.payment;
+    await model.updateMany({
       where: { providerOrderId: verified.providerOrderId, status: { in: ["CREATED", "PENDING"] } },
       data: { status: "FAILED" },
     });
     return res.json({ ok: true, status: "failed" });
+  }
+
+  if (featureOrder) {
+    const result = await finalizeFeatureOrder(verified.providerOrderId, provider.id === "youpi" ? "paid" : undefined);
+    return res.json({ ok: true, status: result.status, expiresAt: result.expiresAt || null });
   }
 
   const result = await finalizeVerifiedPayment(verified.providerOrderId, provider.id === "youpi" ? "paid" : undefined);

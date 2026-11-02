@@ -9,7 +9,7 @@ import { db } from "./lib/db.js";
 import { attachStreamer, attachSupporter } from "./lib/auth.js";
 import { RT_EVENTS, streamRoom } from "./lib/realtime/events.js";
 import { setIO } from "./lib/realtime/emit.js";
-import { parseStreamSettings } from "./lib/validation.js";
+import { getEffectiveStreamSettings, resolveActiveTheme, getThemeEntitlementExpiry } from "./lib/entitlements.js";
 
 import authRoutes from "./routes/auth.js";
 import streamRoutes from "./routes/streams.js";
@@ -19,6 +19,7 @@ import demoRoutes from "./routes/demo.js";
 import supporterRoutes from "./routes/supporters.js";
 import passwordResetRoutes from "./routes/passwordReset.js";
 import adminRoutes from "./routes/admin.js";
+import entitlementRoutes from "./routes/entitlements.js";
 
 const app = express();
 const PORT = Number(process.env.PORT || 4000);
@@ -52,6 +53,7 @@ app.use((_req, res, next) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/password-reset", passwordResetRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/entitlements", entitlementRoutes);
 app.use("/api/supporters", supporterRoutes);
 app.use("/api/streams", streamRoutes);
 app.use("/api/superchats", superChatRoutes);
@@ -94,9 +96,10 @@ io.on("connection", (socket) => {
 
       socket.emit(RT_EVENTS.SYNC_STATE, {
         streamId,
-        activeThemeId: stream.activeThemeId,
+        activeThemeId: await resolveActiveTheme(stream),
+        themeExpiresAt: (await getThemeEntitlementExpiry(stream.streamerId, stream.activeThemeId))?.toISOString() || null,
         status: stream.status,
-        settings: parseStreamSettings(stream.settings),
+        settings: await getEffectiveStreamSettings(stream),
         activeSuperChats: active.map((sc) => ({
           id: sc.id,
           viewerName: sc.viewerName,

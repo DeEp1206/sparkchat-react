@@ -30,6 +30,8 @@ model Streamer {
   createdAt       DateTime @default(now())
 
   streams Stream[]
+  featureOrders FeatureOrder[]
+  entitlements StreamerEntitlement[]
 }
 
 model Supporter {
@@ -170,5 +172,36 @@ model PasswordResetToken {
   createdAt   DateTime @default(now())
 
   @@index([accountType, accountId])
+  @@index([expiresAt])
+}
+
+// Purchases for streamer tools, separate from supporter Super Chat payments.
+// Orders grant an entitlement only after a provider webhook verifies payment.
+model FeatureOrder {
+  id              String   @id @default(cuid())
+  streamerId      String
+  streamer        Streamer @relation(fields: [streamerId], references: [id], onDelete: Cascade)
+  provider        String
+  providerOrderId String   @unique
+  idempotencyKey  String   @unique
+  productId       String
+  amountRupees    Int
+  durationMonths  Int
+  status          String   @default("CREATED")
+  createdAt       DateTime @default(now())
+  verifiedAt      DateTime?
+
+  @@index([streamerId, status])
+}
+
+model StreamerEntitlement {
+  id         String   @id @default(cuid())
+  streamerId String
+  streamer   Streamer @relation(fields: [streamerId], references: [id], onDelete: Cascade)
+  featureKey String
+  expiresAt  DateTime
+  updatedAt  DateTime @updatedAt
+
+  @@unique([streamerId, featureKey])
   @@index([expiresAt])
 }

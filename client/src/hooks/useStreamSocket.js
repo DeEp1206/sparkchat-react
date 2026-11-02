@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { io } from "socket.io-client";
 import { resolveSoundUrl } from "../utils/soundUrl.js";
+import { DEFAULT_THEME_ID } from "../themeEngine/themes.js";
 import { createEspeak } from "@spelling-creator/spellophone/browser";
 import espeakWasmUrl from "@spelling-creator/spellophone/wasm/espeak-ng.wasm?url";
 
@@ -47,6 +48,12 @@ function speakWithBrowserVoice(text, voice) {
   });
 }
 
+function readerEnabled(settings) {
+  if (!settings?.readSuperChatsInHindi) return false;
+  const expiresAt = settings.readSuperChatsExpiresAt;
+  return !expiresAt || Date.parse(expiresAt) > Date.now();
+}
+
 
 /**
  * Joins the given stream's realtime room and keeps local state in sync.
@@ -70,6 +77,38 @@ export function useStreamSocket(streamId, { playSoundTips = false, playNewSuperC
   const espeakLoadingRef = useRef(null);
   const activeAudioRef = useRef(new Set());
   const activeSpeechSourcesRef = useRef(new Set());
+  const themeExpiryTimerRef = useRef(null);
+  const readerExpiryTimerRef = useRef(null);
+
+  const setThemeWithExpiry = useCallback((nextThemeId, expiresAt = null) => {
+    window.clearTimeout(themeExpiryTimerRef.current);
+    setThemeId(nextThemeId);
+    const remaining = expiresAt ? Date.parse(expiresAt) - Date.now() : 0;
+    if (nextThemeId !== DEFAULT_THEME_ID && remaining > 0) {
+      themeExpiryTimerRef.current = window.setTimeout(() => setThemeId(DEFAULT_THEME_ID), remaining);
+    } else if (nextThemeId !== DEFAULT_THEME_ID && expiresAt) {
+      setThemeId(DEFAULT_THEME_ID);
+    }
+  }, []);
+
+  const applyStreamSettings = useCallback((nextSettings) => {
+    window.clearTimeout(readerExpiryTimerRef.current);
+    const settings = { ...nextSettings };
+    settingsRef.current = settings;
+    setSettings(settings);
+    const remaining = settings.readSuperChatsExpiresAt ? Date.parse(settings.readSuperChatsExpiresAt) - Date.now() : 0;
+    if (settings.readSuperChatsInHindi && remaining > 0) {
+      readerExpiryTimerRef.current = window.setTimeout(() => {
+        const expiredSettings = { ...settingsRef.current, readSuperChatsInHindi: false };
+        settingsRef.current = expiredSettings;
+        setSettings(expiredSettings);
+      }, remaining);
+    } else if (settings.readSuperChatsInHindi && settings.readSuperChatsExpiresAt) {
+      const expiredSettings = { ...settings, readSuperChatsInHindi: false };
+      settingsRef.current = expiredSettings;
+      setSettings(expiredSettings);
+    }
+  }, []);
 
   // Unlock Web Audio synchronously from the preview button click. Delayed
   // HTMLAudioElement.play() after WASM loading is blocked as autoplay.
@@ -153,7 +192,7 @@ export function useStreamSocket(streamId, { playSoundTips = false, playNewSuperC
       : "your support";
     const thankYou = `Thank you for ${amountText}.`;
     const spokenText = [viewerName, thankYou, message].filter(Boolean).join(". ");
-    if ((!force && (!readSuperChats || !settingsRef.current?.readSuperChatsInHindi)) || !message) return;
+    if ((!force && (!readSuperChats || !readerEnabled(settingsRef.current))) || !message) return;
 
     const isHindiText = /[\u0900-\u097f]/u.test(message);
     const browserVoice = getLocalVoice(isHindiText ? "hi-IN" : "en-IN");
@@ -211,7 +250,7 @@ export function useStreamSocket(streamId, { playSoundTips = false, playNewSuperC
   };
 
   const playAlert = (sc) => {
-    if (!readSuperChats || !settingsRef.current?.readSuperChatsInHindi) {
+    if (!readSuperChats || !readerEnabled(settingsRef.current)) {
       playSoundTip(sc);
       return;
     }
@@ -263,8 +302,7 @@ export function useStreamSocket(streamId, { playSoundTips = false, playNewSuperC
   };
 
   const applyMaxVisible = (settings) => {
-    settingsRef.current = settings;
-    setSettings(settings);
+    applyStreamSettings(settings);
     let visible = [...visibleRef.current];
     const deferred = visible.slice(maxVisible());
     if (deferred.length) {
@@ -301,9 +339,8 @@ export function useStreamSocket(streamId, { playSoundTips = false, playNewSuperC
     socket.on("disconnect", () => setConnected(false));
 
     socket.on(RT_EVENTS.SYNC_STATE, (payload) => {
-      setThemeId(payload.activeThemeId);
-      settingsRef.current = payload.settings;
-      setSettings(payload.settings);
+      setThemeWithExpiry(payload.activeThemeId, payload.themeExpiresAt);
+      applyStreamSettings(payload.settings);
       setStatus(payload.status);
       const ordered = [...payload.activeSuperChats].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
       visibleRef.current = ordered.slice(0, maxVisible());
@@ -318,13 +355,15 @@ export function useStreamSocket(streamId, { playSoundTips = false, playNewSuperC
       promoteQueuedItems(visibleRef.current.filter((sc) => sc.id !== id));
     });
 
-    socket.on(RT_EVENTS.THEME_CHANGED, ({ themeId: newTheme }) => setThemeId(newTheme));
+    socket.on(RT_EVENTS.THEME_CHANGED, ({ themeId: newTheme, expiresAt }) => setThemeWithExpiry(newTheme, expiresAt));
     socket.on(RT_EVENTS.SETTINGS_UPDATED, ({ settings: s }) => applyMaxVisible(s));
     socket.on(RT_EVENTS.STREAM_ENDED, () => setStatus("ENDED"));
 
     return () => {
       socket.disconnect();
       socketRef.current = null;
+      window.clearTimeout(themeExpiryTimerRef.current);
+      window.clearTimeout(readerExpiryTimerRef.current);
       activeAudioRef.current.forEach((audio) => {
         audio.pause();
         audio.src = "";
@@ -338,7 +377,7 @@ export function useStreamSocket(streamId, { playSoundTips = false, playNewSuperC
       espeakRef.current = null;
       espeakLoadingRef.current = null;
     };
-  }, [streamId, playSoundTips, playNewSuperChatSound, readSuperChats, onSoundPlaybackError]);
+  }, [streamId, playSoundTips, playNewSuperChatSound, readSuperChats, onSoundPlaybackError, setThemeWithExpiry, applyStreamSettings]);
 
   // Called by a SuperChatCard when its own independent timer expires, so
   // it disappears locally without waiting on a server round-trip.

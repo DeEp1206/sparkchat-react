@@ -2,12 +2,13 @@ import crypto from "crypto";
 import { Router } from "express";
 import { db } from "../lib/db.js";
 import { requireAuth, assertStreamOwnership } from "../lib/auth.js";
-import { createStreamSchema, tierConfigSchema, streamSettingsSchema, parseStreamSettings, themeUpdateSchema, soundTipsSchema, streamerProfileSchema, superStickersSchema } from "../lib/validation.js";
+import { createStreamSchema, tierConfigSchema, streamSettingsSchema, themeUpdateSchema, soundTipsSchema, streamerProfileSchema, superStickersSchema } from "../lib/validation.js";
 import { serializeTierConfig, parseTierConfig, DEFAULT_TIERS } from "../lib/tiers.js";
 import { DEFAULT_THEME_ID, THEME_MAP } from "../lib/themeEngine/themes.js";
 import { emitThemeChanged, emitTiersUpdated, emitSettingsUpdated, emitStreamEnded } from "../lib/realtime/emit.js";
 import { rateLimitMiddleware } from "../lib/rateLimit.js";
 import { isYoupiConfigured } from "../lib/payments/index.js";
+import { getEffectiveStreamSettings, getThemeEntitlementExpiry, hasFeatureEntitlement, resolveActiveTheme } from "../lib/entitlements.js";
 
 const router = Router();
 
@@ -58,11 +59,11 @@ router.post("/", requireAuth, rateLimitMiddleware("create-stream", { max: 20 }),
 router.get("/public/:slug", async (req, res) => {
   const stream = await db.stream.findUnique({
     where: { slug: req.params.slug },
-    select: { id: true, slug: true, title: true, status: true, activeThemeId: true, streamer: { select: { instagramHandle: true, youtubeUrl: true, discordUrl: true } } },
+    select: { id: true, slug: true, title: true, status: true, activeThemeId: true, streamerId: true, streamer: { select: { instagramHandle: true, youtubeUrl: true, discordUrl: true } } },
   });
   if (!stream) return res.status(404).json({ error: "Stream not found" });
-  const { streamer: creator, ...publicStream } = stream;
-  res.json({ stream: { ...publicStream, socialLinks: { instagramHandle: creator.instagramHandle, youtubeUrl: creator.youtubeUrl, discordUrl: creator.discordUrl } } });
+  const { streamer: creator, streamerId: _streamerId, ...publicStream } = stream;
+  res.json({ stream: { ...publicStream, activeThemeId: await resolveActiveTheme(stream), socialLinks: { instagramHandle: creator.instagramHandle, youtubeUrl: creator.youtubeUrl, discordUrl: creator.discordUrl } } });
 });
 
 router.get("/public/:slug/tiers", async (req, res) => {
@@ -72,7 +73,7 @@ router.get("/public/:slug/tiers", async (req, res) => {
   });
   if (!stream) return res.status(404).json({ error: "Stream not found" });
   const streamer = await db.streamer.findUnique({ where: { id: stream.streamerId }, select: { superStickers: true } });
-  const settings = parseStreamSettings(stream.settings);
+  const settings = await getEffectiveStreamSettings(stream);
   res.json({ tiers: parseTierConfig(stream.tierConfig), settings, soundTips: settings.soundEnabled ? JSON.parse(stream.soundTips || "[]") : [], superStickers: JSON.parse(streamer?.superStickers || "[]"), status: stream.status });
 });
 
@@ -140,7 +141,8 @@ router.get("/:streamId", requireAuth, async (req, res) => {
   const stream = await assertStreamOwnership(req.params.streamId, req.streamer.id);
   if (!stream) return res.status(404).json({ error: "Not found" });
   const streamer = await db.streamer.findUnique({ where: { id: req.streamer.id }, select: { instagramHandle: true, youtubeUrl: true, discordUrl: true, superStickers: true } });
-  res.json({ stream: { ...stream, tierConfig: parseTierConfig(stream.tierConfig), settings: parseStreamSettings(stream.settings), soundTips: JSON.parse(stream.soundTips || "[]"), socialLinks: { instagramHandle: streamer.instagramHandle, youtubeUrl: streamer.youtubeUrl, discordUrl: streamer.discordUrl }, superStickers: JSON.parse(streamer.superStickers || "[]"), paymentProviders: { youpiAvailable: isYoupiConfigured() } } });
+  const activeThemeId = await resolveActiveTheme(stream);
+  res.json({ stream: { ...stream, activeThemeId, tierConfig: parseTierConfig(stream.tierConfig), settings: await getEffectiveStreamSettings(stream), soundTips: JSON.parse(stream.soundTips || "[]"), socialLinks: { instagramHandle: streamer.instagramHandle, youtubeUrl: streamer.youtubeUrl, discordUrl: streamer.discordUrl }, superStickers: JSON.parse(streamer.superStickers || "[]"), paymentProviders: { youpiAvailable: isYoupiConfigured() } } });
 });
 
 router.patch("/:streamId/profile", requireAuth, async (req, res) => {
@@ -196,14 +198,18 @@ router.patch("/:streamId/theme", requireAuth, async (req, res) => {
   const parsed = themeUpdateSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid input" });
   if (!THEME_MAP[parsed.data.themeId]) return res.status(400).json({ error: "Unknown theme id" });
+  if (!await hasFeatureEntitlement(req.streamer.id, `theme:${parsed.data.themeId}`)) {
+    return res.status(403).json({ error: "Unlock this theme or the all-features plan to use it.", code: "FEATURE_LOCKED", productId: `theme:${parsed.data.themeId}` });
+  }
 
   await db.stream.update({ where: { id: stream.id }, data: { activeThemeId: parsed.data.themeId } });
 
   // Theme changes during a visible Super Chat: only cards created after
   // this event pick up the new theme — see SuperChatCard's mount-time
   // theme snapshot on the client.
-  emitThemeChanged(stream.id, parsed.data.themeId);
-  res.json({ ok: true, themeId: parsed.data.themeId });
+  const expiresAt = await getThemeEntitlementExpiry(req.streamer.id, parsed.data.themeId);
+  emitThemeChanged(stream.id, parsed.data.themeId, expiresAt?.toISOString() || null);
+  res.json({ ok: true, themeId: parsed.data.themeId, expiresAt: expiresAt?.toISOString() || null });
 });
 
 router.patch("/:streamId/tiers", requireAuth, async (req, res) => {
@@ -226,10 +232,14 @@ router.patch("/:streamId/settings", requireAuth, async (req, res) => {
 
   const parsed = streamSettingsSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid input" });
+  if (parsed.data.readSuperChatsInHindi && !await hasFeatureEntitlement(req.streamer.id, "superchat_reader")) {
+    return res.status(403).json({ error: "Unlock the Super Chat reader or the all-features plan to use it.", code: "FEATURE_LOCKED", productId: "superchat_reader" });
+  }
 
-  await db.stream.update({ where: { id: stream.id }, data: { settings: JSON.stringify(parsed.data) } });
-  emitSettingsUpdated(stream.id, parsed.data);
-  res.json({ ok: true, settings: parsed.data });
+  const updated = await db.stream.update({ where: { id: stream.id }, data: { settings: JSON.stringify(parsed.data) } });
+  const settings = await getEffectiveStreamSettings(updated);
+  emitSettingsUpdated(stream.id, settings);
+  res.json({ ok: true, settings });
 });
 
 export default router;

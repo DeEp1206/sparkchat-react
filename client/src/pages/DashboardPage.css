@@ -71,6 +71,17 @@
   border-bottom-color: #6c6ff2;
   color: white;
 }
+.dash-subscription-tab {
+  margin-left: auto;
+  align-self: center;
+  margin-bottom: 5px;
+  padding: 8px 14px;
+  border: 1px solid rgba(130, 124, 255, .55);
+  border-radius: 9px;
+  color: #c8c5ff;
+  background: rgba(108, 111, 242, .12);
+}
+.dash-subscription-tab:hover { background: rgba(108, 111, 242, .25); }
 
 .dash-body {
   display: grid;
