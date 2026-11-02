@@ -14,6 +14,7 @@ export default function SupporterAuthPage() {
   const [uniqueId, setUniqueId] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -48,7 +49,7 @@ export default function SupporterAuthPage() {
             <label>Unique supporter ID<input className="input" value={uniqueId} onChange={(e) => setUniqueId(e.target.value.replace(/[^a-zA-Z0-9_]/g, "").slice(0, 24))} placeholder="e.g. gamer_rahul" minLength={3} maxLength={24} required /><small>Letters, numbers, and underscores; 3–24 characters.</small></label>
           </>}
           <label>Email<input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" maxLength={120} required /><small>Enter a valid email address. Your payment receipt will be sent there.</small></label>
-          <label>Password<input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === "register" ? "At least 8 characters" : "Your password"} minLength={mode === "register" ? 8 : 1} maxLength={128} required /></label>
+          <label>Password<span className="supporter-password-field"><input className="input" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === "register" ? "At least 8 characters" : "Your password"} minLength={mode === "register" ? 8 : 1} maxLength={128} required autoComplete={mode === "login" ? "current-password" : "new-password"} /><button className="supporter-password-toggle" type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>{showPassword ? "Hide" : "Show"}</button></span></label>
           {mode === "login" && <Link to="/forgot-password?type=supporter" className="supporter-forgot-password">Forgot password?</Link>}
           {error && <p className="supporter-auth-error" role="alert">{error}</p>}
           <button className="btn btn-primary" type="submit" disabled={loading}>{loading ? "Please wait…" : mode === "register" ? "Create supporter account" : "Log in"}</button>

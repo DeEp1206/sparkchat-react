@@ -149,9 +149,11 @@ router.get("/creators", async (req, res) => {
     select: {
       id: true,
       displayName: true,
+      uniqueName: true,
       instagramHandle: true,
       youtubeUrl: true,
       discordUrl: true,
+      verificationStatus: true,
       streams: { select: { id: true, slug: true, title: true, status: true, createdAt: true }, orderBy: { createdAt: "desc" } },
     },
     orderBy: { displayName: "asc" },
@@ -175,7 +177,9 @@ router.get("/creators", async (req, res) => {
     return {
       id: creator.id,
       displayName: creator.displayName,
+      uniqueName: creator.uniqueName,
       socialLinks: { instagramHandle: creator.instagramHandle, youtubeUrl: creator.youtubeUrl, discordUrl: creator.discordUrl },
+      verified: creator.verificationStatus === "VERIFIED",
       streams: creator.streams.map((stream) => ({
         ...stream,
         ...(req.supporter ? { personalSupport: supportByStreamId.get(stream.id) || { amountRupees: 0, superChats: 0 } } : {}),
@@ -187,11 +191,13 @@ router.get("/creators", async (req, res) => {
 });
 
 router.get("/creators/:creatorId", async (req, res) => {
-  const creator = await db.streamer.findUnique({
-    where: { id: req.params.creatorId },
+  const creator = await db.streamer.findFirst({
+    where: { OR: [{ id: req.params.creatorId }, { uniqueName: req.params.creatorId }] },
     select: {
       id: true,
       displayName: true,
+      uniqueName: true,
+      verificationStatus: true,
       instagramHandle: true,
       youtubeUrl: true,
       discordUrl: true,
@@ -226,6 +232,8 @@ router.get("/creators/:creatorId", async (req, res) => {
   res.json({ creator: {
     id: creator.id,
     displayName: creator.displayName,
+    uniqueName: creator.uniqueName,
+    verified: creator.verificationStatus === "VERIFIED",
     socialLinks: { instagramHandle: creator.instagramHandle, youtubeUrl: creator.youtubeUrl, discordUrl: creator.discordUrl },
     streams: creator.streams,
     monthlyLeaderboard: { month: monthStart.toISOString(), leaders },

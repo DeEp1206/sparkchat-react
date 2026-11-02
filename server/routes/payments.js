@@ -28,6 +28,9 @@ router.post("/create", rateLimitMiddleware("payment-create", { max: 15 }), async
     return res.status(400).json({ error: `Message exceeds this stream's ${settings.maxMessageLength}-character limit.` });
   }
 
+  if (soundTipId && !settings.soundEnabled) {
+    return res.status(400).json({ error: "Sound tips are turned off for this stream." });
+  }
   const tiers = parseTierConfig(stream.tierConfig);
   const soundTips = JSON.parse(stream.soundTips || "[]");
   const soundTip = soundTipId ? soundTips.find((item) => item.id === soundTipId) : null;

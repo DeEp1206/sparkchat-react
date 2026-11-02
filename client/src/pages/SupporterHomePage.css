@@ -41,6 +41,7 @@
 .supporter-creator-card { min-width:0; padding:20px; border:1px solid rgba(255,255,255,.1); border-radius:20px; background:linear-gradient(145deg,rgba(28,27,48,.94),rgba(17,17,27,.9)); }
 .supporter-creator-card-header { display:flex; align-items:center; gap:12px; }
 .supporter-creator-avatar { display:grid; width:42px; height:42px; place-items:center; border-radius:14px; background:rgba(108,111,242,.2); color:#d9d9ff; font-size:18px; font-weight:800; }
+.verified-badge { display:inline-flex; margin-left:5px; padding:2px 6px; border-radius:999px; background:rgba(56,150,240,.14); color:#8fd0ff; font-size:10px; font-weight:700; vertical-align:middle; }
 .supporter-creator-card-header h3 { margin:0; font-size:17px; }
 .supporter-creator-card-header p { margin:4px 0 0; color:rgba(255,255,255,.45); font-size:12px; }
 .supporter-creator-socials { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 4px; }
@@ -269,3 +270,7 @@
 @media(max-width:600px) { .supporter-home-personal-dashboard .supporter-personal-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
 .supporter-personal-month { margin:-8px 0 14px; color:rgba(255,255,255,.5); font-size:11px; text-align:center; }
+
+.streamer-search-recent-title { margin:12px 0 8px!important; color:rgba(255,255,255,.68); font-size:12px; font-weight:700; }
+
+.verified-badge.is-unverified { background:rgba(255,102,117,.14); color:#ff9ba5; }

@@ -14,7 +14,7 @@ export default function DemoControls({ streamId }) {
     const { ok, data } = await api.post(`/demo/${streamId}`, {
       amountRupees: amount,
       viewerName: "Demo Viewer",
-      message: `This is a demo Super Chat at ₹${amount}!`,
+      message: `यह ₹${amount} का डेमो सुपर चैट है!`,
     });
     if (!ok) setError(data?.error || "Could not send demo Super Chat");
     setBusy(null);
@@ -31,7 +31,7 @@ export default function DemoControls({ streamId }) {
       </div>
       {error && <p className="demo-error">{error}</p>}
       <p className="demo-hint">
-        Demo Super Chats play the real animation on your viewer page but never touch payment records or revenue analytics.
+        Demo Super Chats play the real animation without affecting payments or revenue. If Hindi reader is on, listen in the OBS overlay to test it.
       </p>
     </div>
   );

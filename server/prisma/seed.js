@@ -15,7 +15,7 @@ async function main() {
   }
 
   const passwordHash = await bcrypt.hash("password123", 12);
-  const streamer = await db.streamer.create({ data: { email, passwordHash, displayName: "Demo Streamer" } });
+  const streamer = await db.streamer.create({ data: { email, passwordHash, displayName: "Demo Streamer", uniqueName: "demo_streamer" } });
 
   const stream = await db.stream.create({
     data: {

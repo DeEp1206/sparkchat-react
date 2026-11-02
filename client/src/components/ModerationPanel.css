@@ -1,114 +1,51 @@
-.mod-empty {
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.4);
+.mod-panel { min-width:0; padding:20px; }
+.mod-panel-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.mod-panel-heading h2 { margin:0; font-size:20px; }
+.mod-panel-heading p { margin:5px 0 0; color:rgba(255,255,255,.52); font-size:13px; line-height:1.45; }
+.mod-panel-heading > span { flex:none; color:rgba(255,255,255,.52); font-size:12px; }
+.mod-empty { margin:0; font-size:13px; color:rgba(255,255,255,.48); }
+.mod-list { display:flex; max-height:60vh; flex-direction:column; gap:8px; overflow-y:auto; overscroll-behavior:contain; margin:0; padding:2px 4px 2px 0; list-style:none; }
+.mod-row { display:flex; min-width:0; align-items:center; justify-content:space-between; gap:14px; padding:12px; border:1px solid rgba(255,255,255,.1); border-radius:10px; background:rgba(255,255,255,.035); }
+.mod-info { min-width:0; flex:1; }
+.mod-name { margin:0; color:#f5f2ff; font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+.mod-demo-badge { display:inline-block; margin-left:8px; padding:2px 6px; border-radius:999px; color:rgba(255,255,255,.58); background:rgba(255,255,255,.1); font-size:9px; font-weight:700; text-transform:uppercase; vertical-align:middle; }
+.mod-username { margin:4px 0 0; color:rgba(168,182,214,.66); font-size:11px; line-height:1.4; }
+.mod-actions { display:flex; flex:none; align-items:center; gap:8px; }
+.mod-delete,.mod-show { border-radius:7px; padding:7px 9px; font-size:11px; font-weight:600; cursor:pointer; white-space:nowrap; }
+.mod-delete { border:1px solid rgba(248,113,113,.32); background:rgba(248,113,113,.1); color:#fca5a5; }
+.mod-delete:hover { background:rgba(248,113,113,.2); color:#fff; }
+.mod-show { border:1px solid rgba(124,111,255,.38); background:rgba(102,92,235,.12); color:#aaa2ff; }
+.mod-show:hover:not(:disabled) { background:rgba(102,92,235,.24); color:#d1ccff; }
+.mod-show:disabled { cursor:wait; opacity:.65; }
+.mod-error { margin:0 0 10px; color:#fca5a5; font-size:13px; }
+.mod-preview-panel { width:100%; min-width:0; }
+.mod-preview-panel .mod-panel-heading { align-items:center; margin-bottom:4px; }
+.mod-preview-panel .mod-panel-heading h2 { font-size:15px; }
+.mod-preview-help { margin:0 0 12px; color:rgba(255,255,255,.48); font-size:11px; line-height:1.4; }
+.mod-preview-list { display:flex; max-height:60vh; flex-direction:column; gap:12px; overflow-y:auto; overscroll-behavior:contain; margin:0; padding:2px 5px 2px 2px; list-style:none; }
+.mod-preview-list > li { min-width:0; }
+@media (max-width:600px) {
+  .mod-row { align-items:flex-start; flex-direction:column; }
+  .mod-actions { width:100%; justify-content:flex-end; }
 }
 
-.mod-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 384px;
-  overflow-y: auto;
-  padding-right: 4px;
-}
+/* Compact cards in the moderation preview while keeping a distinct outline. */
+.mod-preview-list { gap:8px; }
+.mod-preview-list .dashboard-superchat-alert-card { padding:6px 9px 7px; border:1px solid rgba(155,119,255,.72); border-radius:10px; box-shadow:0 0 0 1px rgba(115,83,210,.18),0 4px 12px rgba(0,0,0,.24); }
+.mod-preview-list .dashboard-superchat-alert-card:hover { transform:translateY(-1px); border-color:#b39aff; box-shadow:0 0 0 2px rgba(133,99,255,.2),0 7px 16px rgba(0,0,0,.3); }
+.mod-preview-list .dashboard-superchat-alert-top { min-height:34px; gap:6px; }
+.mod-preview-list .dashboard-superchat-alert-top > strong { font-size:16px; }
+.mod-preview-list .dashboard-superchat-alert-amount { padding:5px 9px; border-radius:6px; font-size:15px; }
+.mod-preview-list .dashboard-superchat-history-message { font-size:12px; }
+.mod-preview-list .dashboard-superchat-alert-meta { margin-top:3px; font-size:10px; }
 
-.mod-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  background: #1c1c2b;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-  padding: 12px;
-}
-
-.mod-info {
-  min-width: 0;
-  flex: 1;
-}
-
-.mod-name {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.mod-demo-badge {
-  margin-left: 8px;
-  font-size: 10px;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.4);
-}
-
-.mod-username {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: rgba(168, 182, 214, 0.72);
-}
-
-.mod-message {
-  margin: 2px 0 0;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.6);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mod-time {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.3);
-}
-
-.mod-delete {
-  background: none;
-  border: none;
-  color: #f87171;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.mod-delete:hover {
-  color: #fca5a5;
-}
-
-.mod-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.mod-show {
-  border: 1px solid rgba(124, 111, 255, 0.38);
-  border-radius: 6px;
-  padding: 5px 10px;
-  background: rgba(102, 92, 235, 0.12);
-  color: #aaa2ff;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.mod-show:hover:not(:disabled) {
-  background: rgba(102, 92, 235, 0.24);
-  color: #d1ccff;
-}
-
-.mod-show:disabled {
-  cursor: wait;
-  opacity: 0.65;
-}
-
-.mod-error {
-  margin: 0 0 10px;
-  color: #fca5a5;
-  font-size: 13px;
-}
+/* Match the streamer’s alert-card style in the moderation preview. */
+.mod-preview-list .mod-preview-alert-card { position:relative; overflow:hidden; padding:5px 9px 6px; border:1px solid #a50068; border-radius:13px; background-color:#111018; background-image:radial-gradient(circle at 10% 78%,#ff1744 0 2px,transparent 2.7px),radial-gradient(circle at 35% 14%,#c9164f 0 1.4px,transparent 2px),radial-gradient(circle at 62% 24%,#e31c48 0 1.5px,transparent 2px),radial-gradient(circle at 82% 76%,#ff1744 0 2px,transparent 2.7px),radial-gradient(circle at 95% 35%,#bd1745 0 1px,transparent 1.8px); box-shadow:0 0 0 1px rgba(255,0,128,.12),0 0 20px rgba(255,0,128,.22); transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
+.mod-preview-list .mod-preview-alert-card:hover { transform:translateY(-1px); border-color:#ff37aa; box-shadow:0 0 0 2px rgba(255,55,170,.2),0 0 24px rgba(255,0,128,.32); }
+.mod-preview-list .mod-preview-alert-card::before { position:absolute; inset:0; background:linear-gradient(90deg,rgba(255,0,128,.04),transparent 44%,rgba(255,0,128,.025)); content:""; pointer-events:none; }
+.mod-preview-list .mod-preview-alert-card .dashboard-superchat-alert-top { position:relative; z-index:1; min-height:38px; gap:7px; }
+.mod-preview-list .mod-preview-alert-card .dashboard-superchat-alert-top > strong { color:#fff; font-family:inherit; font-size:16px; font-weight:800; }
+.mod-preview-rank { flex:none; padding:3px 7px; border:1px solid rgba(255,190,70,.5); border-radius:999px; background:rgba(74,54,23,.75); color:#ffd978; font-size:10px; font-weight:800; white-space:nowrap; }
+.mod-preview-list .mod-preview-alert-card .dashboard-superchat-history-demo { position:relative; z-index:1; }
+.mod-preview-list .mod-preview-alert-card .dashboard-superchat-alert-amount { position:relative; z-index:1; padding:5px 10px; border:1px solid rgba(255,35,55,.72); border-radius:999px; background:rgba(49,10,20,.92); color:#ff344c; font-size:15px; }
+.mod-preview-list .mod-preview-alert-card .dashboard-superchat-history-message,.mod-preview-list .mod-preview-alert-card .dashboard-superchat-alert-meta { position:relative; z-index:1; }

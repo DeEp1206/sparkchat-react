@@ -7,6 +7,7 @@ import SupporterAuthPage from "./pages/SupporterAuthPage.jsx";
 import SupporterHomePage from "./pages/SupporterHomePage.jsx";
 import CreatorProfilePage from "./pages/CreatorProfilePage.jsx";
 import PasswordResetPage from "./pages/PasswordResetPage.jsx";
+import AdminPage from "./pages/AdminPage.jsx";
 import HomeBrandLink from "./components/HomeBrandLink.jsx";
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
       <Route path="/supporter/home" element={<Navigate to="/" replace />} />
       <Route path="/creator/:creatorId" element={<CreatorProfilePage />} />
       <Route path="/forgot-password" element={<PasswordResetPage />} />
+      <Route path="/admin" element={<AdminPage />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

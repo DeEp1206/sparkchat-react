@@ -19,16 +19,17 @@ router.post("/register", rateLimitMiddleware("register", { max: 10 }), async (re
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
   const { email, password, displayName } = parsed.data;
+  const uniqueName = parsed.data.uniqueName.toLowerCase();
 
-  const existing = await db.streamer.findUnique({ where: { email } });
-  if (existing) return res.status(409).json({ error: "An account with that email already exists" });
+  const existing = await db.streamer.findFirst({ where: { OR: [{ email }, { uniqueName }] } });
+  if (existing) return res.status(409).json({ error: existing.email === email ? "An account with that email already exists" : "That streamer ID is already taken" });
 
   const passwordHash = await hashPassword(password);
-  const streamer = await db.streamer.create({ data: { email, passwordHash, displayName, superStickers: JSON.stringify(SUPER_STICKERS) } });
+  const streamer = await db.streamer.create({ data: { email, passwordHash, displayName, uniqueName, superStickers: JSON.stringify(SUPER_STICKERS) } });
 
   const token = signSession({ streamerId: streamer.id, email: streamer.email, sessionVersion: streamer.sessionVersion });
   res.cookie(SESSION_COOKIE, token, cookieOpts);
-  res.json({ streamer: { id: streamer.id, displayName: streamer.displayName } });
+  res.json({ streamer: { id: streamer.id, displayName: streamer.displayName, uniqueName: streamer.uniqueName } });
 });
 
 router.post("/login", rateLimitMiddleware("login", { max: 10 }), async (req, res) => {

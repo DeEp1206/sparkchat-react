@@ -25,7 +25,7 @@ export default function QRShare({ viewerUrl, overlayUrl }) {
           </button>
         </div>
         {overlayUrl && <div className="qr-link-group">
-          <p className="qr-label">Transparent overlay for OBS</p>
+          <p className="qr-label">Overlay webpage</p>
           <p className="qr-url">{overlayUrl}</p>
           <button onClick={() => copy(overlayUrl, "overlay")} className="qr-copy">
             {copied === "overlay" ? "Copied!" : "Copy overlay link"}

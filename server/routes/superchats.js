@@ -9,11 +9,11 @@ router.get("/:streamId", requireAuth, async (req, res) => {
   const stream = await db.stream.findUnique({ where: { id: req.params.streamId } });
   if (!stream || stream.streamerId !== req.streamer.id) return res.status(404).json({ error: "Not found" });
 
-  const take = Math.min(Number(req.query.take) || 50, 200);
+  const take = req.query.take === "all" ? undefined : Math.min(Number(req.query.take) || 50, 200);
   const superChats = await db.superChat.findMany({
     where: { streamId: stream.id },
     orderBy: { createdAt: "desc" },
-    take,
+    ...(take ? { take } : {}),
   });
   res.json({ superChats });
 });

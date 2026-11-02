@@ -38,9 +38,13 @@ export default function CreatorProfilePage() {
     <header className="supporter-home-header"><Link to="/" className="supporter-auth-brand"><BrandLogo /></Link><nav className="supporter-home-nav"><Link to="/">Find streamers</Link><Link to="/streamer">Streamer login</Link></nav></header>
     {loading ? <p className="creator-profile-state">Loading streamer page…</p> : error ? <section className="creator-profile-state"><h1>Streamer not found</h1><p>{error}</p><Link className="btn btn-primary" to="/">Back to streamer search</Link></section> : <>
       <section className="creator-profile-hero">
-        <span className="creator-profile-avatar">{creator.displayName.slice(0, 1).toUpperCase()}</span>
+        <div className={`creator-profile-avatar-wrap${creator.verified ? " is-verified" : " is-not-verified"}`}>
+          <span className="creator-profile-avatar">{creator.displayName.slice(0, 1).toUpperCase()}</span>
+          <span className="creator-profile-verified" aria-label={creator.verified ? "Verified streamer" : "Not verified streamer"}>{creator.verified ? "Verified" : "Not verified"}</span>
+        </div>
         <p className="supporter-home-eyebrow">STREAMER PAGE</p>
         <h1>{creator.displayName}</h1>
+        <p className="creator-profile-unique-name">Streamer ID: @{creator.uniqueName || creatorId}</p>
         <p>See what’s live, browse past streams, and check this month’s supporter leaderboard.</p>
         <div className="creator-profile-community-inline" aria-labelledby="creator-community-title">
           <p className="supporter-home-eyebrow">JOIN THE COMMUNITY</p>

@@ -18,10 +18,13 @@ model Streamer {
   id              String   @id @default(cuid())
   email           String   @unique
   displayName     String
+  uniqueName      String   @unique
   passwordHash    String
   sessionVersion  Int      @default(0)
   instagramHandle String   @default("")
   youtubeUrl      String   @default("")
+  verificationStatus String @default("NOT_REQUESTED")
+  verificationCode String?
   discordUrl      String   @default("")
   superStickers   String   @default("[]")
   createdAt       DateTime @default(now())

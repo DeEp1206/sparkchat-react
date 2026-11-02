@@ -46,7 +46,7 @@ router.post("/", requireAuth, rateLimitMiddleware("create-stream", { max: 20 }),
       streamerId: req.streamer.id,
       activeThemeId: DEFAULT_THEME_ID,
       tierConfig: serializeTierConfig(DEFAULT_TIERS),
-      settings: JSON.stringify({ soundEnabled: true, animationIntensity: "medium", maxMessageLength: 200, maxVisibleSuperChats: 5, paymentProvider: "current" }),
+      settings: JSON.stringify({ soundEnabled: true, animationIntensity: "medium", maxMessageLength: 200, maxVisibleSuperChats: 5, paymentProvider: "current", readSuperChatsInHindi: false }),
       soundTips: previousSoundPack?.soundTips || "[]",
     },
   });
@@ -72,7 +72,8 @@ router.get("/public/:slug/tiers", async (req, res) => {
   });
   if (!stream) return res.status(404).json({ error: "Stream not found" });
   const streamer = await db.streamer.findUnique({ where: { id: stream.streamerId }, select: { superStickers: true } });
-  res.json({ tiers: parseTierConfig(stream.tierConfig), settings: parseStreamSettings(stream.settings), soundTips: JSON.parse(stream.soundTips || "[]"), superStickers: JSON.parse(streamer?.superStickers || "[]"), status: stream.status });
+  const settings = parseStreamSettings(stream.settings);
+  res.json({ tiers: parseTierConfig(stream.tierConfig), settings, soundTips: settings.soundEnabled ? JSON.parse(stream.soundTips || "[]") : [], superStickers: JSON.parse(streamer?.superStickers || "[]"), status: stream.status });
 });
 
 router.get("/public/:slug/leaderboard/monthly", async (req, res) => {
@@ -103,6 +104,34 @@ router.get("/public/:slug/leaderboard/monthly", async (req, res) => {
   }
   const leaders = [...combined.values()].sort((a, b) => b.amountRupees - a.amountRupees || a.viewerName.localeCompare(b.viewerName));
   res.json({ month: monthStart.toISOString(), leaders });
+});
+
+// Streamer-level verification setup, available before or after the first stream.
+router.get("/profile", requireAuth, async (req, res) => {
+  const profile = await db.streamer.findUnique({ where: { id: req.streamer.id }, select: { instagramHandle: true, youtubeUrl: true, discordUrl: true, verificationStatus: true, verificationCode: true } });
+  res.json({ profile });
+});
+
+router.patch("/profile", requireAuth, async (req, res) => {
+  const parsed = streamerProfileSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid profile links", details: parsed.error.flatten() });
+  const current = await db.streamer.findUnique({ where: { id: req.streamer.id }, select: { youtubeUrl: true, verificationStatus: true } });
+  const youtubeChanged = current.youtubeUrl !== parsed.data.youtubeUrl;
+  const profile = await db.streamer.update({ where: { id: req.streamer.id }, data: { ...parsed.data, ...(youtubeChanged && current.verificationStatus !== "NOT_REQUESTED" ? { verificationStatus: "NOT_REQUESTED", verificationCode: null } : {}) }, select: { instagramHandle: true, youtubeUrl: true, discordUrl: true, verificationStatus: true, verificationCode: true } });
+  res.json({ profile });
+});
+
+router.post("/verification", requireAuth, async (req, res) => {
+  const streamer = await db.streamer.findUnique({ where: { id: req.streamer.id }, select: { youtubeUrl: true, verificationStatus: true } });
+  if (!streamer.youtubeUrl) return res.status(400).json({ error: "Add and save your YouTube channel link first." });
+  try {
+    const host = new URL(streamer.youtubeUrl).hostname.toLowerCase();
+    if (host !== "youtube.com" && !host.endsWith(".youtube.com")) return res.status(400).json({ error: "Enter a YouTube channel link." });
+  } catch { return res.status(400).json({ error: "Enter a valid YouTube channel link." }); }
+  if (streamer.verificationStatus === "VERIFIED") return res.status(409).json({ error: "Your channel is already verified." });
+  const verificationCode = "SUPERHYPE-" + crypto.randomBytes(4).toString("hex").toUpperCase();
+  await db.streamer.update({ where: { id: req.streamer.id }, data: { verificationStatus: "PENDING", verificationCode } });
+  res.json({ verificationStatus: "PENDING", verificationCode });
 });
 
 // ---- Owner-only: single stream detail + actions ----

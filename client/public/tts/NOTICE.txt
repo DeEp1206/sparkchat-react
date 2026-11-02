@@ -1,0 +1,5 @@
+Hindi text-to-speech in the OBS overlay uses Spellophone, built on eSpeak NG.
+It runs locally in the viewer's browser. Voice data is hosted with this app; chat text is not sent to a TTS provider.
+
+Spellophone / eSpeak NG is licensed under GPL-3.0-or-later. See licenses/spellophone-GPL-3.0.txt.
+Source: https://github.com/Spelling-Creator/spellophone and https://github.com/espeak-ng/espeak-ng

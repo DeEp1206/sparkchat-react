@@ -17,3 +17,9 @@
 .supporter-auth-back { display:block; margin-top:20px; color:rgba(255,255,255,.5); font-size:13px; text-align:center; text-decoration:none; }
 .supporter-auth-back:hover { color:white; }
 @media(max-width:480px) { .supporter-auth-card { padding:24px 18px; } .supporter-auth-brand { top:16px; left:18px; } }
+
+.supporter-password-field { position:relative; display:block; width:100%; }
+.supporter-password-field .input { width:100%; padding-right:64px; }
+.supporter-password-toggle { position:absolute; top:50%; right:10px; transform:translateY(-50%); padding:6px; border:0; background:transparent; color:#aaa2ff; font-size:12px; font-weight:700; cursor:pointer; }
+.supporter-password-toggle:hover { color:#fff; }
+.supporter-password-toggle:focus-visible { outline:2px solid #a5a8ff; outline-offset:2px; border-radius:5px; }

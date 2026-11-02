@@ -58,7 +58,7 @@ export default function ViewerPage() {
   // Only join the socket room once we know the real stream id — the
   // viewer page never has, and never needs, any control over theme,
   // colors, durations, or streamer settings; it only ever receives them.
-  const { themeId, status, connected } = useStreamSocket(streamId || "");
+  const { themeId, status, connected, settings: liveSettings } = useStreamSocket(streamId || "");
 
   if (notFound) {
     return (
@@ -128,7 +128,7 @@ export default function ViewerPage() {
       </div>
 
       {modalOpen && streamId && (
-        <PaymentModal slug={slug} tiers={tiers} soundTips={soundTips} superStickers={superStickers} maxMessageLength={maxMessageLength} supporter={supporter} onClose={() => setModalOpen(false)} />
+        <PaymentModal slug={slug} tiers={tiers} soundTips={liveSettings?.soundEnabled === false ? [] : soundTips} superStickers={superStickers} maxMessageLength={maxMessageLength} supporter={supporter} onClose={() => setModalOpen(false)} />
       )}
     </main>
   );

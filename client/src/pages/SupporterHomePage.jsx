@@ -15,6 +15,10 @@ export default function SupporterHomePage({ view = "directory" }) {
   const [creatorError, setCreatorError] = useState("");
   const [creatorSearch, setCreatorSearch] = useState("");
   const [hasSearchedCreators, setHasSearchedCreators] = useState(false);
+  const [recentCreatorIds, setRecentCreatorIds] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("superhype-recent-creators") || "[]").slice(0, 2); }
+    catch { return []; }
+  });
   const [editingName, setEditingName] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [savingName, setSavingName] = useState(false);
@@ -80,8 +84,44 @@ export default function SupporterHomePage({ view = "directory" }) {
     setSavingName(false);
   }
 
+  async function searchCreators(event) {
+    event.preventDefault();
+    if (!creatorSearch.trim()) {
+      setHasSearchedCreators(false);
+      return;
+    }
+    setHasSearchedCreators(true);
+    setLoadingCreators(true);
+    setCreatorError("");
+    try {
+      const directory = await api.get("/supporters/creators");
+      if (directory.ok) {
+        const latestCreators = directory.data.creators || [];
+        setCreators(latestCreators);
+        const term = creatorSearch.trim().toLocaleLowerCase();
+        const matches = latestCreators.filter((creator) => `${creator.uniqueName}`.toLocaleLowerCase().includes(term));
+        if (matches.length) {
+          const updatedRecent = [...new Set([...matches.map((creator) => creator.uniqueName), ...recentCreatorIds])].slice(0, 2);
+          setRecentCreatorIds(updatedRecent);
+          localStorage.setItem("superhype-recent-creators", JSON.stringify(updatedRecent));
+        }
+      } else setCreatorError(directory.data?.error || "Could not refresh the streamer list. Try again.");
+    } catch {
+      setCreatorError("Could not refresh streamers right now. Check your connection and try again.");
+    } finally {
+      setLoadingCreators(false);
+    }
+  }
+
+  function rememberCreator(uniqueName) {
+    const updatedRecent = [uniqueName, ...recentCreatorIds.filter((id) => id !== uniqueName)].slice(0, 2);
+    setRecentCreatorIds(updatedRecent);
+    localStorage.setItem("superhype-recent-creators", JSON.stringify(updatedRecent));
+  }
+
   const searchTerm = creatorSearch.trim().toLocaleLowerCase();
-  const filteredCreators = creators.filter((creator) => `${creator.displayName} ${creator.streams.map((stream) => stream.title).join(" ")}`.toLocaleLowerCase().includes(searchTerm));
+  const filteredCreators = creators.filter((creator) => `${creator.uniqueName}`.toLocaleLowerCase().includes(searchTerm));
+  const recentCreators = recentCreatorIds.map((id) => creators.find((creator) => creator.uniqueName === id)).filter(Boolean);
   if (view === "dashboard" && checkingSupporter) return <main className="supporter-home-page"><p className="creator-profile-state">Loading your supporter home…</p></main>;
 
   return <main className="supporter-home-page">
@@ -102,20 +142,32 @@ export default function SupporterHomePage({ view = "directory" }) {
       <section className="streamer-finder" aria-labelledby="streamer-finder-title">
         <p className="supporter-home-eyebrow">DISCOVER CREATORS</p>
         <h2 id="streamer-finder-title">Find your streamer</h2>
-        <p>Search a streamer name or stream title. Choose a result to see their page and streams.</p>
-        <form className="streamer-search-form" onSubmit={(event) => { event.preventDefault(); setHasSearchedCreators(true); }}>
-          <label className="sr-only" htmlFor="supporter-stream-search">Streamer name or stream title</label>
-          <input id="supporter-stream-search" className="input" type="search" value={creatorSearch} onChange={(event) => setCreatorSearch(event.target.value)} placeholder="Search streamer or stream" />
-          <button className="btn btn-primary" type="submit">Search</button>
+        <p>Search by the streamer’s unique ID to find the right creator, even when names are alike.</p>
+        <form className="streamer-search-form" onSubmit={searchCreators}>
+          <label className="sr-only" htmlFor="supporter-stream-search">Unique streamer ID</label>
+          <input id="supporter-stream-search" className="input" type="search" value={creatorSearch} onChange={(event) => setCreatorSearch(event.target.value)} placeholder="Search unique streamer ID (e.g. gamer_rahul)" required />
+          <button className="btn btn-primary" type="submit" disabled={loadingCreators}>{loadingCreators ? "Searching…" : "Search"}</button>
         </form>
-        {loadingCreators ? <p role="status">Loading streamers…</p> : creatorError ? <p role="status">{creatorError}</p> : hasSearchedCreators ? filteredCreators.length === 0 ? <p role="status">No streamer found. Check the name and try again.</p> : <div className="streamer-search-results" aria-live="polite">{filteredCreators.map((creator) => {
-          const liveCount = creator.streams.filter((stream) => stream.status === "LIVE").length;
-          return <a className="streamer-search-result" key={creator.id} href={`/creator/${encodeURIComponent(creator.id)}`}>
-            <span className="supporter-creator-avatar">{creator.displayName.slice(0, 1).toUpperCase()}</span>
-            <span className="streamer-search-result-info"><strong>{creator.displayName}</strong><small>{liveCount ? `${liveCount} live ${liveCount === 1 ? "stream" : "streams"}` : `${creator.streams.length} past ${creator.streams.length === 1 ? "stream" : "streams"}`}</small></span>
-            <span className="streamer-search-result-action">View streamer <span aria-hidden="true">→</span></span>
-          </a>;
-        })}</div> : <p className="streamer-search-hint">Type a streamer name or stream title, then select Search.</p>}
+        {loadingCreators ? <p role="status">Loading streamers…</p> : creatorError ? <p role="status">{creatorError}</p> : <>
+          {hasSearchedCreators ? filteredCreators.length === 0 ? <p role="status">No streamer found. Check the ID and try again.</p> : <div className="streamer-search-results" aria-live="polite">{filteredCreators.map((creator) => {
+            const liveCount = creator.streams.filter((stream) => stream.status === "LIVE").length;
+            return <a className="streamer-search-result" key={creator.id} href={`/creator/${encodeURIComponent(creator.uniqueName)}`} onClick={() => rememberCreator(creator.uniqueName)}>
+              <span className="supporter-creator-avatar">{creator.displayName.slice(0, 1).toUpperCase()}</span>
+              <span className="streamer-search-result-info"><strong>{creator.displayName} <span className={`verified-badge${creator.verified ? "" : " is-unverified"}`}>{creator.verified ? "✓ Verified" : "Not verified"}</span></strong><small>@{creator.uniqueName} · {liveCount ? `${liveCount} live ${liveCount === 1 ? "stream" : "streams"}` : `${creator.streams.length} past ${creator.streams.length === 1 ? "stream" : "streams"}`}</small></span>
+              <span className="streamer-search-result-action">View streamer <span aria-hidden="true">→</span></span>
+            </a>;
+          })}</div> : recentCreators.length ? <>
+            <p className="streamer-search-recent-title">Recently viewed streamers</p>
+            <div className="streamer-search-results" aria-live="polite">{recentCreators.map((creator) => {
+              const liveCount = creator.streams.filter((stream) => stream.status === "LIVE").length;
+              return <a className="streamer-search-result" key={creator.id} href={`/creator/${encodeURIComponent(creator.uniqueName)}`} onClick={() => rememberCreator(creator.uniqueName)}>
+                <span className="supporter-creator-avatar">{creator.displayName.slice(0, 1).toUpperCase()}</span>
+                <span className="streamer-search-result-info"><strong>{creator.displayName} <span className={`verified-badge${creator.verified ? "" : " is-unverified"}`}>{creator.verified ? "✓ Verified" : "Not verified"}</span></strong><small>@{creator.uniqueName} · {liveCount ? `${liveCount} live ${liveCount === 1 ? "stream" : "streams"}` : `${creator.streams.length} past ${creator.streams.length === 1 ? "stream" : "streams"}`}</small></span>
+                <span className="streamer-search-result-action">View streamer <span aria-hidden="true">→</span></span>
+              </a>;
+            })}</div>
+          </> : <p className="streamer-search-hint">Search by a streamer ID to find their page. Your last two viewed streamers will appear here.</p>}
+        </>}
       </section>
       </>}
       {view === "dashboard" && supporter && <section className="supporter-personal-dashboard" aria-labelledby="supporter-personal-title">

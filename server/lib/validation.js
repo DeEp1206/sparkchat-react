@@ -13,6 +13,7 @@ export const registerSchema = z.object({
   email: z.string().email().max(120),
   password: z.string().min(8).max(128),
   displayName: z.string().min(2).max(NAME_MAX_LENGTH).regex(SAFE_TEXT),
+  uniqueName: z.string().trim().min(3).max(24).regex(/^[a-zA-Z0-9_]+$/),
 });
 
 export const loginSchema = z.object({
@@ -103,6 +104,7 @@ export const streamSettingsSchema = z.object({
   animationIntensity: z.enum(["low", "medium", "high"]),
   maxMessageLength: z.number().int().min(20).max(MESSAGE_MAX_LENGTH),
   maxVisibleSuperChats: z.number().int().min(1).max(10).default(5),
+  readSuperChatsInHindi: z.boolean().default(false),
 });
 
 export function parseStreamSettings(settingsJson) {

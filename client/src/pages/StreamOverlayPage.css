@@ -7,6 +7,34 @@
   pointer-events: none;
 }
 
+.overlay-audio-preview {
+  position: fixed;
+  z-index: 20;
+  top: 16px;
+  left: 50%;
+  width: min(420px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  padding: 16px;
+  border: 1px solid #5d53c9;
+  border-radius: 14px;
+  background: #171522;
+  color: #f6f4ff;
+  font: 14px/1.45 system-ui, sans-serif;
+  box-shadow: 0 12px 36px #0009;
+  pointer-events: auto;
+}
+.overlay-audio-preview p { margin: 6px 0 10px; color: #b9b5c9; }
+.overlay-audio-preview button {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: #6d63f5;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .stream-overlay-stack {
   position: absolute;
   z-index: 1;

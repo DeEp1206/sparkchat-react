@@ -85,6 +85,11 @@
   }
 }
 
+.dash-moderation-preview { align-self:start; }
+.mod-intro { padding:20px; }
+.mod-intro h2 { margin:0 0 8px; font-size:20px; }
+.mod-intro p { margin:0; color:rgba(255,255,255,.55); font-size:13px; line-height:1.5; }
+
 .dash-overview {
   display: flex;
   flex-direction: column;
@@ -144,6 +149,16 @@
 }
 
 .settings-help { margin: -4px 0 0; color: rgba(255,255,255,.48); font-size: 13px; line-height: 1.5; }
+.dashboard-superchat-alert-card { padding:9px 12px 10px; border:1px solid #4b3482; border-radius:12px; background:linear-gradient(115deg,rgba(65,43,82,.96),rgba(35,42,66,.96)); box-shadow:0 0 0 2px rgba(105,68,168,.13),0 8px 20px rgba(0,0,0,.28),0 0 18px rgba(147,78,255,.18); transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
+.dashboard-superchat-alert-card:hover { transform:translateY(-3px); border-color:#9874f5; box-shadow:0 0 0 2px rgba(133,99,255,.24),0 12px 26px rgba(0,0,0,.36),0 0 26px rgba(147,78,255,.36); }
+@media (prefers-reduced-motion:reduce) { .dashboard-superchat-alert-card { transition:none; } }
+.dashboard-superchat-alert-top { display:flex; min-height:48px; align-items:center; gap:8px; }
+.dashboard-superchat-alert-top > strong { min-width:0; overflow:hidden; color:#fff4d2; font-family:Georgia,serif; font-size:20px; text-overflow:ellipsis; white-space:nowrap; }
+.dashboard-superchat-alert-amount { flex:none; margin-left:auto; padding:8px 14px; border:1px solid rgba(255,166,0,.58); border-radius:7px; color:#fff; background:rgba(20,25,43,.82); font-size:18px; font-weight:800; white-space:nowrap; }
+.dashboard-superchat-history-message { width:fit-content; max-width:100%; max-height:0; overflow:hidden; margin:0; color:#c9c3e3; font-size:13px; line-height:1.45; opacity:0; white-space:normal; overflow-wrap:anywhere; transition:max-height .18s ease,margin .18s ease,opacity .18s ease; }
+.dashboard-superchat-alert-card:hover .dashboard-superchat-history-message,.dashboard-superchat-alert-card:focus-within .dashboard-superchat-history-message { max-height:8em; overflow:auto; margin-top:6px; opacity:1; }
+.dashboard-superchat-alert-meta { display:block; margin-top:5px; color:rgba(255,255,255,.48); font-size:11px; }
+.dashboard-superchat-history-demo { flex:none; padding:3px 7px; border-radius:999px; color:rgba(255,255,255,.62); background:rgba(255,255,255,.14); font-size:10px; font-weight:700; text-transform:uppercase; }
 .soundtip-row { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid rgba(255,255,255,.08); }
 .soundtip-row > div { display:flex; flex:1; flex-direction:column; gap:3px; font-size:14px; }
 .soundtip-row span { color:rgba(255,255,255,.48); font-size:12px; }

@@ -48,7 +48,7 @@ export default function DashboardPage() {
   }, [streamId, navigate]);
 
   const loadHistory = useCallback(async () => {
-    const { ok, data } = await api.get(`/superchats/${streamId}`);
+    const { ok, data } = await api.get(`/superchats/${streamId}?take=all`);
     if (ok) setHistory(data.superChats);
   }, [streamId]);
 
@@ -151,15 +151,44 @@ export default function DashboardPage() {
         </div>
 
         {/* Live preview — exactly what viewers currently see, driven by the same socket state. */}
-        <aside className="dash-preview">
-          {superChats.map((sc) => (
+        {tab === "Moderation" ? <aside className="dash-preview dash-moderation-preview">
+          <ModerationPreviewPanel superChats={history} />
+        </aside> : <aside className="dash-preview">
+          {[...superChats].reverse().map((sc) => (
             <SuperChatCard key={sc.id} superChat={sc} themeId={themeId || stream.activeThemeId} onExpire={expireLocally} />
           ))}
-        </aside>
+        </aside>}
       </div>
     </main>
     </>
   );
+}
+
+function ModerationPreviewPanel({ superChats }) {
+  const visible = superChats.filter((chat) => !chat.isDeleted);
+  return <section className="mod-preview-panel" aria-labelledby="mod-preview-title">
+    <div className="mod-panel-heading">
+      <h2 id="mod-preview-title">Stream Super Chats</h2>
+      <span>{visible.length}</span>
+    </div>
+    <p className="mod-preview-help">Hover over a card to read its message.</p>
+    {visible.length === 0 ? <p className="mod-empty">No Super Chats for this stream yet.</p> : (
+      <ul className="mod-preview-list">
+        {visible.map((chat, index) => <li key={chat.id}>
+          <article className="dashboard-superchat-alert-card mod-preview-alert-card" aria-label={`${chat.viewerName} sent ₹${Number(chat.amountRupees).toLocaleString("en-IN")}`}>
+            <div className="dashboard-superchat-alert-top">
+              <strong>{chat.viewerName}</strong>
+              {index === 0 && <span className="mod-preview-rank">♛ #1</span>}
+              {chat.isDemo && <span className="dashboard-superchat-history-demo">Demo</span>}
+              <span className="dashboard-superchat-alert-amount">₹{Number(chat.amountRupees).toLocaleString("en-IN")}</span>
+            </div>
+            {chat.message && <p className="dashboard-superchat-history-message">{chat.message}</p>}
+            <small className="dashboard-superchat-alert-meta">@{chat.supporterUniqueId || "supporter"} · {new Date(chat.createdAt).toLocaleString()}</small>
+          </article>
+        </li>)}
+      </ul>
+    )}
+  </section>;
 }
 
 function SoundTipsForm({ streamId, initial = [], onSaved }) {
@@ -283,6 +312,10 @@ function StreamerProfileForm({ streamId, initial }) {
 function SettingsForm({ streamId, initial }) {
   const [settings, setSettings] = useState(initial);
   const [saving, setSaving] = useState(false);
+  const [savingSoundSetting, setSavingSoundSetting] = useState(false);
+  const [soundSettingNotice, setSoundSettingNotice] = useState("");
+  const [savingHindiReader, setSavingHindiReader] = useState(false);
+  const [hindiReaderNotice, setHindiReaderNotice] = useState("");
 
   async function save() {
     setSaving(true);
@@ -290,13 +323,54 @@ function SettingsForm({ streamId, initial }) {
     setSaving(false);
   }
 
+  async function toggleSoundEnabled() {
+    if (savingSoundSetting) return;
+    const nextSettings = { ...settings, soundEnabled: !settings.soundEnabled };
+    setSavingSoundSetting(true);
+    setSoundSettingNotice("");
+    const { ok, data } = await api.patch(`/streams/${streamId}/settings`, nextSettings);
+    setSavingSoundSetting(false);
+    if (!ok) {
+      setSoundSettingNotice(data?.error || "Could not update Super Chat sound.");
+      return;
+    }
+    setSettings(data.settings);
+    setSoundSettingNotice(data.settings.soundEnabled
+      ? "Super Chat sounds are on. Supporters can choose a sound tip."
+      : "Super Chat sounds are off. Sound tip options are hidden from supporters.");
+  }
+  async function toggleHindiReader() {
+    if (savingHindiReader) return;
+    const nextSettings = { ...settings, readSuperChatsInHindi: !settings.readSuperChatsInHindi };
+    setSavingHindiReader(true);
+    setHindiReaderNotice("");
+    const { ok, data } = await api.patch(`/streams/${streamId}/settings`, nextSettings);
+    setSavingHindiReader(false);
+    if (!ok) {
+      setHindiReaderNotice(data?.error || "Could not update the Super Chat reader.");
+      return;
+    }
+    setSettings(data.settings);
+    setHindiReaderNotice(`Super Chat reader is ${data.settings.readSuperChatsInHindi ? "on" : "off"}.`);
+  }
+
   return (
     <div className="settings-form card">
       <p className="settings-title">Stream settings</p>
-      <label className="settings-row">
+<div className="settings-row">
         <span>Sound on new Super Chats</span>
-        <input type="checkbox" checked={settings.soundEnabled} onChange={(e) => setSettings((s) => ({ ...s, soundEnabled: e.target.checked }))} />
-      </label>
+        <button type="button" className={`btn ${settings.soundEnabled ? "btn-danger" : "btn-primary"}`} onClick={toggleSoundEnabled} disabled={savingSoundSetting} aria-pressed={Boolean(settings.soundEnabled)}>
+          {savingSoundSetting ? "Saving…" : settings.soundEnabled ? "Turn off" : "Turn on"}
+        </button>
+      </div>
+      <p className="settings-help">{soundSettingNotice || (settings.soundEnabled ? "When on, Super Chat alerts can play a sound tip." : "When off, supporters won’t see sound tip options.")}</p>
+      <div className="settings-row">
+        <span>Super Chat voice reader <small>(overlay webpage)</small></span>
+        <button type="button" className={`btn ${settings.readSuperChatsInHindi ? "btn-danger" : "btn-primary"}`} onClick={toggleHindiReader} disabled={savingHindiReader} aria-pressed={Boolean(settings.readSuperChatsInHindi)}>
+          {savingHindiReader ? "Saving…" : settings.readSuperChatsInHindi ? "Turn off" : "Turn on"}
+        </button>
+      </div>
+      <p className="settings-help">{hindiReaderNotice || "When on, the overlay reads the supporter name and message after the alert. Open Website Preview and click its audio test once to allow browser speech; new Super Chats will then be read aloud."}</p>
       <label className="settings-row">
         <span>Animation intensity</span>
         <select

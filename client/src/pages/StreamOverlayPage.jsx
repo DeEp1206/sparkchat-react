@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api.js";
 import { useStreamSocket } from "../hooks/useStreamSocket.js";
 import SuperChatCard from "../components/SuperChatCard.jsx";
@@ -24,17 +24,33 @@ function readOverlayPosition(slug) {
 
 export default function StreamOverlayPage() {
   const { slug } = useParams();
+  const [searchParams] = useSearchParams();
+  const isWebsitePreview = searchParams.get("preview") === "1";
   const [stream, setStream] = useState(null);
+  const [audioNotice, setAudioNotice] = useState("");
   const [position, setPosition] = useState(() => readOverlayPosition(slug));
   const [legendaryReveal, setLegendaryReveal] = useState(null);
   const stackRef = useRef(null);
   const dragRef = useRef(null);
   const positionRef = useRef(position);
   const seenLegendaryRef = useRef(new Set());
-  const { themeId, superChats, expireLocally } = useStreamSocket(stream?.id || "", {
+  const reportAudioError = useCallback((message) => setAudioNotice(message), []);
+  const { themeId, superChats, expireLocally, testHindiVoice, settings, connected } = useStreamSocket(stream?.id || "", {
     playSoundTips: true,
     playNewSuperChatSound: true,
+    readSuperChats: true,
+    onSoundPlaybackError: reportAudioError,
   });
+
+  async function enableAndTestVoice() {
+    setAudioNotice("Testing the Super Chat reader…");
+    try {
+      await testHindiVoice();
+      setAudioNotice("Voice test finished. Keep this preview tab open; new Super Chats will read the supporter name and message.");
+    } catch (error) {
+      setAudioNotice(error?.message || "Super Chat reader test failed. Check the browser audio permission.");
+    }
+  }
 
   const clampPosition = useCallback((x, y) => {
     const rect = stackRef.current?.getBoundingClientRect();
@@ -185,6 +201,13 @@ export default function StreamOverlayPage() {
 
   return (
     <main className="stream-overlay" aria-label="Live stream alerts">
+      {isWebsitePreview && <section className="overlay-audio-preview" aria-label="Website audio test">
+        <strong>Website overlay audio</strong>
+        <p>Keep this tab open while testing Super Chats from your dashboard.</p>
+        <p role="status">Realtime: {connected ? "connected" : "connecting…"} · Reader: {settings?.readSuperChatsInHindi ? "on" : "off — turn it on in the stream dashboard"}</p>
+        <button type="button" onClick={enableAndTestVoice}>Enable audio &amp; test Super Chat reader</button>
+        {audioNotice && <p role="status" aria-live="polite">{audioNotice}</p>}
+      </section>}
       <div
         ref={stackRef}
         className="stream-overlay-stack"
